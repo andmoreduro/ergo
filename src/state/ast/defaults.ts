@@ -153,6 +153,11 @@ export const createDiagram = (id = `diagram-${createId()}`): DocumentElement => 
     extra_fields: {},
 });
 
+export const createAppendixBreak = (id = createId()): DocumentElement => ({
+    type: "AppendixBreak",
+    id,
+});
+
 export const createContentSection = (id = createId()): ContentSection => ({
     id,
     is_optional: false,

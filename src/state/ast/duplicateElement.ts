@@ -14,6 +14,7 @@ export const duplicateElement = (element: DocumentElement): DocumentElement => {
         case "Equation":
         case "Diagram":
         case "Custom":
+        case "AppendixBreak":
             return { ...element, id: newId };
         case "List":
         case "Enumeration":

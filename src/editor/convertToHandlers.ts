@@ -34,7 +34,8 @@ export const convertToHandlers = (
         if (!targetKind) continue;
         handlers[actionId as keyof ActionHandlerMap] = () => {
             const focused = getFocusedElement();
-            if (!focused) {
+            // The annexes marker has no content to carry into another kind.
+            if (!focused || focused.type === "AppendixBreak") {
                 return false;
             }
             dispatchAst({

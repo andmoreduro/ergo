@@ -26,24 +26,26 @@
   specific-note: none,
   probability-note: none,
 ) = {
+  // Plantilla institucional UMB: "Fuente: …" and "Nota: …" below the figure,
+  // plain labels, 10 pt, aligned with the left margin.
+  let below(label, content) = block(width: 100%, above: 0.8em, below: 0em)[
+    #set align(left)
+    #set text(size: 10pt)
+    #set par(first-line-indent: 0em, leading: 0.65em)
+    #if label != none [#label: ]#content
+  ]
   figure(
     [
       #set par(first-line-indent: 0em, justify: false)
       #body
-      #set align(left)
-      #if source != none [
-        #context emph[#if text.lang == "es" { [Fuente.] } else { [Source.] }]
-        #source
-        #parbreak()
-      ]
-      #if note != none [
-        #context emph[#get-terms(text.lang, text.script).Note.]
-        #note
-      ]
-      #parbreak()
-      #specific-note
-      #parbreak()
-      #probability-note
+      #if source != none {
+        below(context if text.lang == "es" { [Fuente] } else { [Source] }, source)
+      }
+      #if note != none {
+        below(context get-terms(text.lang, text.script).Note, note)
+      }
+      #if specific-note != none { below(none, specific-note) }
+      #if probability-note != none { below(none, probability-note) }
     ],
     placement: placement,
     ..args,

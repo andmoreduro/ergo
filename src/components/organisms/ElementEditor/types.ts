@@ -10,4 +10,5 @@ export type EnumerationElement = Extract<DocumentElement, { type: "Enumeration" 
 export type TableElement = Extract<DocumentElement, { type: "Table" }>;
 export type FigureElement = Extract<DocumentElement, { type: "Figure" }>;
 export type CustomElementUnion = Extract<DocumentElement, { type: "Custom" }>;
+export type AppendixBreakElement = Extract<DocumentElement, { type: "AppendixBreak" }>;
 

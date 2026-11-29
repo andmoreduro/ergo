@@ -11,7 +11,8 @@ export type ElementType =
     | "diagram"
     | "list"
     | "enumeration"
-    | "figure";
+    | "figure"
+    | "appendixBreak";
 
 export type InsertElementOptions = {
     headingLevel?: number;
@@ -88,6 +89,12 @@ export const editorCommands = (deps: EditorCommandDeps): Command[] => [
         label: m.menubar_insert_figure(),
         scope: "editor",
         run: () => deps.insertElement("figure"),
+    },
+    {
+        id: "editor::InsertAppendixBreak",
+        label: m.menubar_insert_appendix_break(),
+        scope: "editor",
+        run: () => deps.insertElement("appendixBreak"),
     },
     {
         id: "editor::DeleteElement",

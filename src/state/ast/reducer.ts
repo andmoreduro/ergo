@@ -3,6 +3,7 @@ import type { DocumentElement } from "../../bindings/DocumentElement";
 import type { DocumentSection } from "../../bindings/DocumentSection";
 import type { ASTAction } from "./actions";
 import {
+    createAppendixBreak,
     createDiagram,
     createEmptyCell,
     createEnumeration,
@@ -353,6 +354,34 @@ export function astReducer(state: DocumentAST, action: ASTAction): DocumentAST {
                         afterElementId,
                     ),
                 };
+            });
+        }
+
+        case "ADD_APPENDIX_BREAK": {
+            const { sectionId, appendixBreakId, paragraphId, afterElementId } =
+                action.payload;
+
+            return mapSections(state, (section) => {
+                if (section.type !== "Content" || section.id !== sectionId) {
+                    return section;
+                }
+
+                const withMarker = insertElement(
+                    section.elements,
+                    createAppendixBreak(appendixBreakId),
+                    afterElementId,
+                );
+                const elements = withMarker.some(
+                    (element) => element.id === paragraphId,
+                )
+                    ? withMarker
+                    : insertElement(
+                          withMarker,
+                          createParagraph("", paragraphId),
+                          appendixBreakId,
+                      );
+
+                return { ...section, elements };
             });
         }
 

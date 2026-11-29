@@ -5,6 +5,8 @@ import { useElementEnterInsertsParagraph } from "../../../../editor/useInsertPar
 import { normalizeEditableText } from "../../../../editor/textInput";
 import { useEditorNavigation } from "../../../../editor/EditorNavigationContext";
 import { useEditorFieldBinding } from "../../../../state/EditorFieldRegistry";
+import { useTemplateSpecContext } from "../../../../state/TemplateSpecContext";
+import { useTemplateTranslation } from "../../../../hooks/useTemplateTranslation";
 import type { WrapperHostElement } from "../../../../editor/wrapperFields";
 import { TextInput } from "../../../atoms/TextInput/TextInput";
 import { ExtraFieldContentInput } from "./ExtraFieldContentInput";
@@ -28,6 +30,9 @@ export const ExtraFieldInput = ({
     const handleEnterKey = useElementEnterInsertsParagraph(elementId);
     const fieldId = elementAnnotationFieldId(elementId, element.type, field.key);
     const { handleAdvanceKeyDown } = useEditorNavigation();
+    const { spec: templateSpec } = useTemplateSpecContext();
+    const t = useTemplateTranslation(templateSpec);
+    const label = t(field.label);
 
     const handleChange = (raw: string) => {
         const next = normalizeEditableText(raw);
@@ -63,8 +68,8 @@ export const ExtraFieldInput = ({
         <TextInput
             {...binding}
             fullWidth
-            label={field.label}
-            placeholder={field.label}
+            label={label}
+            placeholder={label}
             value={committed}
             onChange={(event) => handleChange(event.target.value)}
             onKeyDown={handleKeyDown}

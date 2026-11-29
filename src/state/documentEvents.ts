@@ -16,6 +16,7 @@ import {
     figureElement,
     generatedDiagramAssetForElement,
     getValueAtPath,
+    hasContentElement,
     headingElement,
     insertAt,
     insertElementEvent,
@@ -556,6 +557,14 @@ const documentEventFromAction = (
         case "ADD_FIGURE":
             return insertElementEvent(nextAst, action.payload.sectionId, action.payload.figureId);
 
+        case "ADD_APPENDIX_BREAK": {
+            const { sectionId, appendixBreakId, paragraphId } = action.payload;
+            const marker = insertElementEvent(nextAst, sectionId, appendixBreakId);
+            return hasContentElement(previousAst, paragraphId)
+                ? marker
+                : [marker, insertElementEvent(nextAst, sectionId, paragraphId)];
+        }
+
         case "UPDATE_PARAGRAPH_TEXT":
             return {
                 type: "updateParagraphText",
@@ -883,6 +892,17 @@ const inverseDocumentEventFromAction = (
 
         case "ADD_FIGURE":
             return { type: "removeElement", element_id: action.payload.figureId };
+
+        case "ADD_APPENDIX_BREAK": {
+            const { appendixBreakId, paragraphId } = action.payload;
+            const removeMarker: DocumentEvent = {
+                type: "removeElement",
+                element_id: appendixBreakId,
+            };
+            return hasContentElement(previousAst, paragraphId)
+                ? removeMarker
+                : [{ type: "removeElement", element_id: paragraphId }, removeMarker];
+        }
 
         case "UPDATE_PARAGRAPH_TEXT": {
             const paragraph = paragraphElement(previousAst, action.payload.paragraphId);

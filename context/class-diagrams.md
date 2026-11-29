@@ -133,6 +133,9 @@ classDiagram
         +String mermaid_source
         +String? asset_id
     }
+    class AppendixBreak {
+        +String id
+    }
     DocumentSection <|-- ContentSection
     DocumentSection <|-- CoverPageSection
     ContentSection "1" *-- "0..*" DocumentElement
@@ -144,6 +147,7 @@ classDiagram
     DocumentElement <|-- Equation
     DocumentElement <|-- Figure
     DocumentElement <|-- Diagram
+    DocumentElement <|-- AppendixBreak
 ```
 
 ## Template Specification
@@ -276,6 +280,7 @@ classDiagram
 - Frontend `DocumentContext` holds `local_ast`, queued `DocumentEvent`s, undo entries `{ forward_event, inverse_event }`, `DocumentFocusState`, and the action context tree. All committed AST mutations apply `DocumentEvent`s via `applyDocumentEvents` (body commits events directly; `dispatch(ASTAction)` derives events then commits the same `COMMIT_EVENTS` path). Undo, redo, worker sync, and backend mirror use the same event shape.
 - `DocumentEvent` variants are defined in `document_session_types` and exported to TypeScript; class diagrams omit the full enum list.
 - `RichText.kind` distinguishes inline embeds: `"reference"` (uses `reference_id`) and `"inlineEquation"` (uses `equation_source` and `equation_syntax`). Plain prose uses `kind: null`.
+- `AppendixBreak` is a content-less body marker (`{ "type": "AppendixBreak", "id" }`) that starts the annexes. Elements before the first marker are included at the template's `content` section; elements after it are included right after the template's `appendix` section show rule, so they follow the bibliography and their level-1 headings become annex titles styled by the template. The marker generates no Typst source and no source-map entry; later markers are inert, and a template without an `appendix` section keeps every element in body order.
 - `Figure`, `Diagram`, and `Table` elements emit inside a float wrapper Typst call. `ElementOverrides` may name a template-package wrapper function. Front-matter `#outline()` / `#pagebreak()` blocks are generated from `ProjectSettings.template_overrides`. `Diagram` stores Mermaid source and references a generated SVG under `assets/diagrams/{diagram-id}.svg`.
 - `GlobalSettings` defaults are defined once in `defaults/default_settings.json` (embedded into `GlobalSettings::default()`); every preference except the intentionally absent ones (`default_font`, `default_font_size`, `zotero_translation_server_url`, `workspace_columns`) has a shipped value, and the loader fills unset fields from it. `DocumentAST` carries no copy of global settings.
 - Project settings store template option values in `ProjectSettings.template_overrides` under keys `option.{id}`. `QuotePolicySpec` is serialized as a word threshold or `"block"` / `"inline"`; paragraph split/reconcile helpers exist in `quotePolicy.ts` but are not connected to the live editor.

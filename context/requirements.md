@@ -50,6 +50,7 @@
 - **REQ4.12:** The application shall confirm before deleting a focused body element.
 - **REQ4.13:** User text in generated Typst shall be escaped or sanitized so raw Typst markup cannot be injected from standard form fields.
 - **REQ4.14:** The application shall render template inputs as strings, rich text, content blocks, simple lists, object groups, arrays (authorities, symbols, abbreviations), and equation fields, with labels translated via template locale messages and Paraglide UI strings.
+- **REQ4.15:** The application shall let the user insert one appendices marker in the body from the Insert menu or the command palette; body content after the marker shall be placed after the references as the annexes, with level-1 headings as annex titles, when the template declares an appendices section, and shall stay in body order otherwise. The marker shall render as a non-editable divider that states this placement, and invoking the insert action with a marker present shall select the existing marker instead of adding another.
 
 ## Epic 5: Live preview and persistence
 

@@ -92,6 +92,7 @@ import {
 } from "./editor/prosemirror/activeView";
 import { tryBodyContentInsert, type BodyEditorInsertDeps } from "./editor/bodyContentInsert";
 import { resolveContentInsertAnchor } from "./editor/insertContext";
+import { insertAppendixBreak } from "./editor/appendixBreak";
 import { resolveBodyInsertAnchor } from "./editor/bodyInsertAnchor";
 import { parseHeadingInsertLevel } from "./editor/headingInsert";
 import { tryApplyHeadingLevelToCurrentBlock } from "./editor/headingToggle";
@@ -554,6 +555,14 @@ const AppShellContent = () => {
                 focus.elementId !== "inputs"
               ? focus.elementId
               : undefined;
+        if (elementType === "appendixBreak") {
+            insertAppendixBreak(
+                { getAst: getState, dispatch, setDocumentFocus },
+                contentSection,
+                anchorElementId,
+            );
+            return;
+        }
         const { afterElementId, replaceElementId: replaceTargetId } =
             resolveContentInsertAnchor(contentSection, anchorElementId);
 

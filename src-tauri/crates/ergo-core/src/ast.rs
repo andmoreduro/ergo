@@ -89,6 +89,8 @@ pub enum ActionId {
     EditorInsertList,
     #[serde(rename = "editor::InsertEnumeration")]
     EditorInsertEnumeration,
+    #[serde(rename = "editor::InsertAppendixBreak")]
+    EditorInsertAppendixBreak,
     #[serde(rename = "editor::InsertReference")]
     EditorInsertReference,
     #[serde(rename = "editor::Bold")]
@@ -214,6 +216,7 @@ impl ActionId {
             ActionId::EditorInsertDiagram => "editor::InsertDiagram",
             ActionId::EditorInsertList => "editor::InsertList",
             ActionId::EditorInsertEnumeration => "editor::InsertEnumeration",
+            ActionId::EditorInsertAppendixBreak => "editor::InsertAppendixBreak",
             ActionId::EditorInsertReference => "editor::InsertReference",
             ActionId::EditorBold => "editor::Bold",
             ActionId::EditorItalic => "editor::Italic",
@@ -300,6 +303,7 @@ impl FromStr for ActionId {
             "editor::InsertDiagram" => Ok(ActionId::EditorInsertDiagram),
             "editor::InsertList" => Ok(ActionId::EditorInsertList),
             "editor::InsertEnumeration" => Ok(ActionId::EditorInsertEnumeration),
+            "editor::InsertAppendixBreak" => Ok(ActionId::EditorInsertAppendixBreak),
             "editor::InsertReference" => Ok(ActionId::EditorInsertReference),
             "editor::Bold" => Ok(ActionId::EditorBold),
             "editor::Italic" => Ok(ActionId::EditorItalic),
@@ -494,6 +498,7 @@ pub enum DocumentElement {
     Figure(Box<Figure>),
     Diagram(Diagram),
     Custom(CustomElement),
+    AppendixBreak(AppendixBreak),
 }
 
 impl DocumentElement {
@@ -510,8 +515,19 @@ impl DocumentElement {
             DocumentElement::Figure(e) => &e.id,
             DocumentElement::Diagram(e) => &e.id,
             DocumentElement::Custom(e) => &e.id,
+            DocumentElement::AppendixBreak(e) => &e.id,
         }
     }
+}
+
+/// Body marker that starts the annexes. Elements after the first marker are
+/// placed after the template's `appendix` section show rule (after the
+/// bibliography) instead of at the content slot. The marker carries no content
+/// and generates no Typst source.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AppendixBreak {
+    pub id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

@@ -472,7 +472,8 @@ fn resource_id_for_element(element: &DocumentElement) -> Option<String> {
         | DocumentElement::Paragraph(_)
         | DocumentElement::Quote(_)
         | DocumentElement::List(_)
-        | DocumentElement::Enumeration(_) => None,
+        | DocumentElement::Enumeration(_)
+        | DocumentElement::AppendixBreak(_) => None,
     }
 }
 

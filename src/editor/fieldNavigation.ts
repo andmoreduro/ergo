@@ -177,6 +177,10 @@ export const collectContentFieldTargets = (
         }
 
         for (const element of section.elements) {
+            // The annexes marker has no field to visit.
+            if (element.type === "AppendixBreak") {
+                continue;
+            }
             targets.push({
                 elementId: element.id,
                 fieldId: defaultFieldIdForElement(element),

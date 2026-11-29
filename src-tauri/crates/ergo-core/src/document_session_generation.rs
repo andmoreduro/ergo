@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::ast::{DocumentAST, DocumentSection};
+use crate::ast::{DocumentAST, DocumentElement, DocumentSection};
 use crate::document_session::{
     DOCUMENT_STATE_PATH, FIELD_SOURCE_MAP_PATH, LIB_PATH, MAIN_PATH, PROJECT_SETTINGS_PATH,
     REFERENCES_PATH, SOURCE_MAP_PATH, TEMPLATE_PATH,
@@ -66,13 +66,30 @@ fn generate_project_sources_inner(
     let mut fragments = HashMap::new();
     let mut source_map = Vec::new();
     let mut field_source_map = Vec::new();
-    let mut element_paths = Vec::new();
     let mut element_content_hashes = HashMap::new();
+
+    // Elements after the first `AppendixBreak` are the annexes: they are
+    // included right after the template's appendix show rule (after the
+    // bibliography). Without an appendix section the marker is inert and every
+    // element stays at the content slot in body order.
+    let template_has_appendix = template
+        .typst
+        .sections
+        .iter()
+        .any(|section| section.kind == SectionKind::Appendix);
+    let mut body_paths = Vec::new();
+    let mut appendix_paths = Vec::new();
+    let mut in_appendix = false;
 
     for section in &ast.sections {
         match section {
             DocumentSection::Content(content) => {
                 for element in &content.elements {
+                    if template_has_appendix
+                        && matches!(element, DocumentElement::AppendixBreak(_))
+                    {
+                        in_appendix = true;
+                    }
                     let element_id = element_id(element);
                     let file_path = element_path(&element_id);
                     let content_hash = element_content_hash(element);
@@ -111,7 +128,11 @@ fn generate_project_sources_inner(
                     };
 
                     if !fragment.source.is_empty() {
-                        element_paths.push(file_path.clone());
+                        if in_appendix {
+                            appendix_paths.push(file_path.clone());
+                        } else {
+                            body_paths.push(file_path.clone());
+                        }
                         source_map.extend(fragment.source_map_ranges.clone());
                         field_source_map.extend(fragment.field_source_map_ranges.clone());
                     }
@@ -121,7 +142,13 @@ fn generate_project_sources_inner(
         }
     }
 
-    let layout = default_layout(element_paths.clone());
+    let layout = default_layout(
+        body_paths
+            .iter()
+            .chain(appendix_paths.iter())
+            .cloned()
+            .collect(),
+    );
 
     // Generate lib.typ source using SourceBuilder
     let lib_builder = generate_lib_typst(ast, template);
@@ -172,6 +199,7 @@ fn generate_project_sources_inner(
     let outline_overrides = &ast.metadata.project_settings.template_overrides;
     let document_language = ast.metadata.project_settings.language.as_deref();
     let mut auto_outlines_injected = false;
+    let mut appendix_includes_emitted = false;
 
     // Generate sections according to template specification
     for section_spec in &template.typst.sections {
@@ -281,7 +309,7 @@ fn generate_project_sources_inner(
                 }
             }
             SectionKind::Content => {
-                for path in &element_paths {
+                for path in &body_paths {
                     main_builder.push_literal(&format!("#include \"{}\"\n\n", path));
                 }
             }
@@ -305,6 +333,12 @@ fn generate_project_sources_inner(
             SectionKind::Appendix => {
                 if let Some(show_rule) = &section_spec.show_rule {
                     main_builder.push_literal(&format!("#show: {}\n\n", show_rule));
+                }
+                if !appendix_includes_emitted {
+                    for path in &appendix_paths {
+                        main_builder.push_literal(&format!("#include \"{}\"\n\n", path));
+                    }
+                    appendix_includes_emitted = true;
                 }
             }
         }

@@ -229,6 +229,61 @@ describe("applyDocumentEventToAst round-trip parity", () => {
 
     const contentRoundTrips: RoundTripCase[] = [
         {
+            // The marker brings its own paragraph when none follows it.
+            name: "ADD_APPENDIX_BREAK with a new paragraph",
+            setup: () => {
+                const base = createTestDocumentAST();
+                const sectionId = contentSectionId(base);
+                const ast = astReducer(base, {
+                    type: "ADD_PARAGRAPH",
+                    payload: { sectionId, paragraphId: "p-body" },
+                });
+                return {
+                    ast,
+                    action: {
+                        type: "ADD_APPENDIX_BREAK",
+                        payload: {
+                            sectionId,
+                            appendixBreakId: "annex-break",
+                            paragraphId: "p-annex",
+                            afterElementId: "p-body",
+                        },
+                    },
+                };
+            },
+        },
+        {
+            name: "ADD_APPENDIX_BREAK before an existing paragraph",
+            setup: () => {
+                const base = createTestDocumentAST();
+                const sectionId = contentSectionId(base);
+                const withBody = astReducer(base, {
+                    type: "ADD_PARAGRAPH",
+                    payload: { sectionId, paragraphId: "p-body" },
+                });
+                const ast = astReducer(withBody, {
+                    type: "ADD_PARAGRAPH",
+                    payload: {
+                        sectionId,
+                        paragraphId: "p-annex",
+                        afterElementId: "p-body",
+                    },
+                });
+                return {
+                    ast,
+                    action: {
+                        type: "ADD_APPENDIX_BREAK",
+                        payload: {
+                            sectionId,
+                            appendixBreakId: "annex-break",
+                            paragraphId: "p-annex",
+                            afterElementId: "p-body",
+                        },
+                    },
+                };
+            },
+        },
+        {
             // Undoing an attach must detach: a null asset_id alone means
             // "unchanged" for both the TS and Rust appliers (clear_asset).
             name: "UPDATE_FIGURE attaches an asset",

@@ -8,6 +8,7 @@ import {
     type ReactNode,
     type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "../../atoms/Button/Button";
 import { useFocusTrap } from "../../../hooks/useFocusTrap";
 import styles from "./Dialog.module.css";
@@ -249,7 +250,12 @@ export const Dialog = memo((props: DialogProps) => {
             </section>
         );
 
-    return (
+    // Portaled to <body>: a dialog opened from inside a workspace column (the
+    // bibliography panel, a block's settings) must cover the whole window, and
+    // the columns' `contain: layout` makes them the containing block of any
+    // `position: fixed` descendant. React events still bubble through the
+    // component tree, so action contexts resolve as before.
+    return createPortal(
         <div
             className={styles.backdrop}
             role="presentation"
@@ -262,7 +268,8 @@ export const Dialog = memo((props: DialogProps) => {
             >
                 {panel}
             </div>
-        </div>
+        </div>,
+        document.body,
     );
 });
 

@@ -108,15 +108,18 @@
   ]
 }
 
-#let print-thesis-titles-block(_authors, titles) = context {
-  if titles == none {
+#let print-thesis-titles-block(_authors, titles, degree) = context {
+  if titles == none and not has-visible-content(degree) {
     return none
   }
   let intro = get-terms(text.lang, text.script).at(
     "Thesis requirement",
     default: "Graduate thesis submitted in partial fulfillment of the requirements for the degree of:",
   )
-  block[#intro]
+  block[
+    #intro
+    #if has-visible-content(degree) [\ #emph(degree)]
+  ]
 }
 
 // Cover page: optional leading parbreaks for the escudo, then a fill block with even row gutters.
@@ -125,6 +128,7 @@
   authors: none,
   affiliations: none,
   titles: none,
+  degree: none,
   advisor: none,
   co-advisor: none,
   faculties: none,
@@ -179,7 +183,7 @@
           if authors != none {
             print-authors-stacked(authors, affiliations, titles)
           },
-          print-thesis-titles-block(authors, titles),
+          print-thesis-titles-block(authors, titles, degree),
           print-advisors-block(advisor, co-advisor),
           print-cover-bottom-group(
             authors,

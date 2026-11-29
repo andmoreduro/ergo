@@ -50,6 +50,7 @@
 - **US4.12 — Delete confirmation:** Confirm before deleting a focused body element to avoid accidental loss.
 - **US4.13 — Input sanitization:** User text in generated Typst is escaped/sanitized so raw Typst markup cannot be injected from standard form fields.
 - **US4.14 — Template field types:** Render template inputs as strings, rich text, content blocks, simple lists, object groups, arrays (authorities, symbols, abbreviations), and equation fields, with labels translated via template locale messages and Paraglide UI strings.
+- **US4.15 — Annexes:** Insert an appendices marker in the body (Insert menu or command palette); everything written after it is placed after the references as the annexes, and level-1 headings after it become annex titles. The marker shows as a non-editable divider that explains this placement; a document holds one marker, so inserting again selects the existing one. Templates without an appendices section keep the content in body order.
 
 ## Epic 5: Live preview and persistence
 

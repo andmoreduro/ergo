@@ -27,6 +27,7 @@ const ACTION_LABEL_FALLBACKS: Record<string, () => string> = {
     action_editor_insert_diagram: () => m.menubar_insert_diagram(),
     action_editor_insert_list: () => m.menubar_insert_list(),
     action_editor_insert_enumeration: () => m.menubar_insert_enumeration(),
+    action_editor_insert_appendix_break: () => m.menubar_insert_appendix_break(),
     action_editor_insert_reference: () => m.menubar_insert_reference(),
     action_editor_bold: () => m.menubar_text_bold(),
     action_editor_italic: () => m.menubar_text_italic(),

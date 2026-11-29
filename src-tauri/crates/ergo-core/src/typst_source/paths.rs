@@ -27,6 +27,7 @@ pub(crate) fn element_kind(element: &DocumentElement) -> &'static str {
         DocumentElement::Figure(_) => "Figure",
         DocumentElement::Diagram(_) => "Diagram",
         DocumentElement::Custom(_) => "Custom",
+        DocumentElement::AppendixBreak(_) => "AppendixBreak",
     }
 }
 

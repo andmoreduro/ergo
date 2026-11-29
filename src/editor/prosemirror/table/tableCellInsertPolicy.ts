@@ -19,6 +19,7 @@ export const TABLE_CELL_FORBIDDEN_INSERTS: ReadonlySet<ElementType> = new Set([
     "table",
     "figure",
     "diagram",
+    "appendixBreak",
 ]);
 
 /** Keymap actions swallowed in `tableCell` context (toolbar-locked inserts). */
@@ -27,6 +28,7 @@ export const TABLE_CELL_FORBIDDEN_ACTION_IDS: readonly ActionId[] = [
     "editor::InsertTable",
     "editor::InsertFigure",
     "editor::InsertDiagram",
+    "editor::InsertAppendixBreak",
 ];
 
 export const isTableCellForbiddenInsert = (elementType: ElementType): boolean =>

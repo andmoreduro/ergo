@@ -1096,3 +1096,131 @@ fn content_blocks_input_generates_paragraphs_separated_by_parbreak() {
         legacy_generated.main_source
     );
 }
+
+fn section_spec(id: &str, kind: SectionKind, show_rule: Option<&str>) -> SectionSpec {
+    SectionSpec {
+        id: id.to_string(),
+        kind,
+        label: None,
+        function: None,
+        params: vec![],
+        variants: None,
+        source: None,
+        file: None,
+        title: None,
+        show_rule: show_rule.map(str::to_string),
+        editable: None,
+        pagebreak_before: false,
+    }
+}
+
+/// Body text, a first marker, the annexes (with a second, inert marker inside),
+/// plus one reference so the bibliography is emitted.
+fn ast_with_appendix_break() -> DocumentAST {
+    use crate::ast::Heading;
+
+    // Built from the `document_state.json` shape so the fixture also pins it.
+    let marker = |id: &str| -> DocumentElement {
+        serde_json::from_value(json!({ "type": "AppendixBreak", "id": id }))
+            .expect("AppendixBreak element shape")
+    };
+    let paragraph = |id: &str, text: &str| {
+        DocumentElement::Paragraph(Paragraph {
+            id: id.to_string(),
+            content: vec![rich_text(text)],
+        })
+    };
+    let mut ast = ast_with_custom_field("body", json!("unused"));
+    ast.references = vec![ReferenceEntry {
+        id: "ref-1".to_string(),
+        citation_key: "ref-1".to_string(),
+        biblatex: "@book{ref-1, title = {Demo}}".to_string(),
+    }];
+    ast.sections = vec![DocumentSection::Content(ContentSection {
+        id: "body".to_string(),
+        is_optional: false,
+        elements: vec![
+            paragraph("p-body", "Body text"),
+            marker("annex-break"),
+            DocumentElement::Heading(Heading {
+                id: "h-annex".to_string(),
+                level: 1,
+                content: vec![rich_text("Annex title")],
+            }),
+            paragraph("p-annex", "Annex text"),
+            marker("annex-break-2"),
+            paragraph("p-annex-2", "More annex text"),
+        ],
+    })];
+    ast
+}
+
+fn include_position(main: &str, element_id: &str) -> usize {
+    main.find(&format!("#include \"elements/{element_id}.typ\""))
+        .unwrap_or_else(|| panic!("main.typ must include {element_id}:\n{main}"))
+}
+
+#[test]
+fn elements_after_appendix_break_follow_bibliography_and_appendix_rule() {
+    let mut template = content_template();
+    template.typst.sections = vec![
+        section_spec("body", SectionKind::Content, None),
+        section_spec("references", SectionKind::Bibliography, None),
+        section_spec("appendices", SectionKind::Appendix, Some("appendix")),
+    ];
+    let ast = ast_with_appendix_break();
+
+    let generated =
+        generate_project_sources_incremental(&ast, &template, &HashMap::new(), &HashMap::new());
+    let main = &generated.main_source;
+
+    let body = include_position(main, "p-body");
+    let bibliography = main.find("#bibliography(").expect("bibliography emitted");
+    let show_rule = main.find("#show: appendix").expect("appendix rule emitted");
+    let annex_heading = include_position(main, "h-annex");
+    let annex_text = include_position(main, "p-annex");
+    let after_second_marker = include_position(main, "p-annex-2");
+    assert!(body < bibliography, "body precedes the bibliography:\n{main}");
+    assert!(bibliography < show_rule, "appendix rule follows the bibliography:\n{main}");
+    assert!(show_rule < annex_heading, "annexes follow the appendix rule:\n{main}");
+    assert!(annex_heading < annex_text && annex_text < after_second_marker, "{main}");
+
+    // The markers generate no source and no include; a later marker is inert.
+    for marker in ["annex-break", "annex-break-2"] {
+        assert!(generated.fragments[marker].source.is_empty());
+        assert!(!main.contains(&format!("elements/{marker}.typ")), "{main}");
+        assert!(generated.source_map.iter().all(|entry| entry.element_id != marker));
+    }
+    assert_eq!(
+        generated.layout.section_paths,
+        vec![
+            "elements/p-body.typ",
+            "elements/h-annex.typ",
+            "elements/p-annex.typ",
+            "elements/p-annex-2.typ",
+        ],
+        "layout lists element files in emission order",
+    );
+}
+
+#[test]
+fn appendix_break_without_appendix_section_keeps_body_order() {
+    let mut template = content_template();
+    template.typst.sections = vec![
+        section_spec("body", SectionKind::Content, None),
+        section_spec("references", SectionKind::Bibliography, None),
+    ];
+    let ast = ast_with_appendix_break();
+
+    let generated =
+        generate_project_sources_incremental(&ast, &template, &HashMap::new(), &HashMap::new());
+    let main = &generated.main_source;
+
+    let body = include_position(main, "p-body");
+    let heading = include_position(main, "h-annex");
+    let last = include_position(main, "p-annex-2");
+    let bibliography = main.find("#bibliography(").expect("bibliography emitted");
+    assert!(body < heading && heading < last && last < bibliography, "{main}");
+    assert!(!main.contains("#show: appendix"), "{main}");
+    assert!(!main.contains("elements/annex-break.typ"), "{main}");
+}

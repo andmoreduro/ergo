@@ -9,6 +9,7 @@
   authors: none,
   affiliations: none,
   titles: none,
+  degree: none,
   advisor: none,
   co-advisor: none,
   faculties: none,
@@ -29,6 +30,7 @@
     authors: authors,
     affiliations: affiliations,
     titles: titles,
+    degree: degree,
     advisor: advisor,
     co-advisor: co-advisor,
     faculties: faculties,
@@ -40,6 +42,18 @@
 
   cover-page(..cover-args, show-escudo: true)
   cover-page(..cover-args, show-escudo: false)
+
+  authorities-page(authorities)
+
+  dedication-page(dedication)
+
+  if has-visible-content(acknowledgements) {
+    heading(level: 1, outlined: false, bookmarked: true, numbering: none)[Agradecimientos]
+    {
+      acknowledgements
+    }
+    pagebreak()
+  }
 
   let show-es = has-visible-content(abstract-es)
   let show-en = has-visible-content(abstract-en)
@@ -62,18 +76,6 @@
       )
     }
 
-    pagebreak()
-  }
-
-  authorities-page(authorities)
-
-  dedication-page(dedication)
-
-  if has-visible-content(acknowledgements) {
-    heading(level: 1, outlined: false, bookmarked: true, numbering: none)[Agradecimientos]
-    {
-      acknowledgements
-    }
     pagebreak()
   }
 }

@@ -183,6 +183,13 @@ export const elementLocation = (ast: DocumentAST, elementId: string) => {
     throw new Error(`Element ${elementId} was not found`);
 };
 
+export const hasContentElement = (ast: DocumentAST, elementId: string): boolean =>
+    ast.sections.some(
+        (section) =>
+            section.type === "Content" &&
+            section.elements.some((element) => elementIdOf(element) === elementId),
+    );
+
 export const elementById = (
     ast: DocumentAST,
     elementId: string,
@@ -365,6 +372,7 @@ export const elementIdOf = (element: DocumentElement): string => {
         case "Figure":
         case "Diagram":
         case "Custom":
+        case "AppendixBreak":
             return element.id;
         default:
             return assertNever(element);

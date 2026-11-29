@@ -572,6 +572,9 @@ fn generate_element_typst(
                 ));
             }
         }
+        // Placement marker only: `document_session_generation` routes the
+        // elements after it; the marker itself has no Typst source.
+        DocumentElement::AppendixBreak(_) => {}
     };
     builder
 }
@@ -672,7 +675,8 @@ fn push_table_cell_elements(
             | DocumentElement::Table(_)
             | DocumentElement::Figure(_)
             | DocumentElement::Diagram(_)
-            | DocumentElement::Custom(_) => {}
+            | DocumentElement::Custom(_)
+            | DocumentElement::AppendixBreak(_) => {}
         }
     }
 }
@@ -834,9 +838,10 @@ fn element_uses_latex_math(element: &DocumentElement) -> bool {
             .any(|item| list_item_uses_latex_math(item)),
         DocumentElement::Equation(equation) => equation.syntax == EquationSyntax::Latex,
         DocumentElement::Figure(figure) => element_uses_latex_math(&figure.content),
-        DocumentElement::Table(_) | DocumentElement::Diagram(_) | DocumentElement::Custom(_) => {
-            false
-        }
+        DocumentElement::Table(_)
+        | DocumentElement::Diagram(_)
+        | DocumentElement::Custom(_)
+        | DocumentElement::AppendixBreak(_) => false,
     }
 }
 

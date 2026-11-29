@@ -150,6 +150,21 @@ export type AddFigureAction = {
   };
 };
 
+/**
+ * Insert the marker that starts the annexes after `afterElementId`. The caret
+ * goes to paragraph `paragraphId`: an existing paragraph that follows the
+ * marker, or one created empty right after it when the section lacks that id.
+ */
+export type AddAppendixBreakAction = {
+  type: 'ADD_APPENDIX_BREAK';
+  payload: {
+    sectionId: string;
+    appendixBreakId: string;
+    paragraphId: string;
+    afterElementId?: string;
+  };
+};
+
 export type UpdateParagraphTextAction = {
   type: 'UPDATE_PARAGRAPH_TEXT';
   payload: {
@@ -395,6 +410,7 @@ export type ASTAction =
   | AddListAction
   | AddEnumerationAction
   | AddFigureAction
+  | AddAppendixBreakAction
   | UpdateParagraphTextAction
   | UpdateParagraphContentAction
   | UpdateHeadingAction

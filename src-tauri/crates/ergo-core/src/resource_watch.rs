@@ -310,7 +310,8 @@ fn collect_element_seeds(
         | DocumentElement::Paragraph(_)
         | DocumentElement::Quote(_)
         | DocumentElement::List(_)
-        | DocumentElement::Enumeration(_) => {}
+        | DocumentElement::Enumeration(_)
+        | DocumentElement::AppendixBreak(_) => {}
     }
 }
 

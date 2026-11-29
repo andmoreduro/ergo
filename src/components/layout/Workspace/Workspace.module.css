@@ -19,8 +19,10 @@
     /* Isolate each column's internal layout so a reflow in one (the editor while
        typing, the preview while compiling) does not invalidate layout for the
        others, which is what made the whole UI heavier as the document grew.
-       `layout` only -- no `paint` -- so overflowing or portaled UI (menus,
-       popovers) is never clipped, and no `size` so flex sizing is unaffected. */
+       `layout` only -- no `paint` -- so overflowing UI is never clipped, and no
+       `size` so flex sizing is unaffected. Layout containment makes the column
+       the containing block of `position: fixed` descendants, so menus,
+       popovers and dialogs portal to <body>. */
     contain: layout;
 }
 

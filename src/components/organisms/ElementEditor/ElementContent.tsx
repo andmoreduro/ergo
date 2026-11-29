@@ -1,4 +1,5 @@
 import type { DocumentElement } from "../../../bindings/DocumentElement";
+import { AppendixBreakDivider } from "./editors/AppendixBreakDivider";
 import { CustomElementEditor } from "./editors/CustomElementEditor";
 import { DiagramEditor } from "./editors/DiagramEditor";
 import { EquationEditor } from "./editors/EquationEditor";
@@ -43,6 +44,10 @@ export const ElementContent = ({ element }: { element: DocumentElement }) => {
 
     if (element.type === "Diagram") {
         return <DiagramEditor element={element} />;
+    }
+
+    if (element.type === "AppendixBreak") {
+        return <AppendixBreakDivider element={element} />;
     }
 
     return null;

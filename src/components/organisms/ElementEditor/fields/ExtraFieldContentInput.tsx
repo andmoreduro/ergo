@@ -7,6 +7,8 @@ import { normalizeRichTextContent } from "../../../../editor/textInput";
 import { useDeferredRichTextCommit } from "../../../../editor/useDeferredRichTextCommit";
 import { useEditorNavigation } from "../../../../editor/EditorNavigationContext";
 import { useEditorFieldBinding } from "../../../../state/EditorFieldRegistry";
+import { useTemplateSpecContext } from "../../../../state/TemplateSpecContext";
+import { useTemplateTranslation } from "../../../../hooks/useTemplateTranslation";
 import type { WrapperHostElement } from "../../../../editor/wrapperFields";
 import { wrapperFieldValue } from "../../../../editor/wrapperFields";
 import { RichTextField } from "../../../molecules/RichTextField/RichTextField";
@@ -26,6 +28,8 @@ export const ExtraFieldContentInput = ({
     const handleEnterKey = useElementEnterInsertsParagraph(elementId);
     const fieldId = elementAnnotationFieldId(elementId, element.type, field.key);
     const { handleAdvanceKeyDown } = useEditorNavigation();
+    const { spec: templateSpec } = useTemplateSpecContext();
+    const t = useTemplateTranslation(templateSpec);
     const committed = parseInputRichText(wrapperFieldValue(element, field.key));
     const { content, setDraft, shouldCommit } = useDeferredRichTextCommit(
         `${elementId}:${field.key}`,
@@ -45,7 +49,7 @@ export const ExtraFieldContentInput = ({
 
     return (
         <RichTextField
-            label={field.label}
+            label={t(field.label)}
             content={content}
             fieldBinding={fieldBinding}
             onChange={(next) => {

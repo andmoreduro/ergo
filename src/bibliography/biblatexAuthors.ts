@@ -121,6 +121,13 @@ const parseSimpleAuthor = (value: string): ReferenceAuthor => {
         return emptyReferenceAuthor();
     }
 
+    // A brace-protected name is one corporate or institutional author
+    // ("{Congreso de la República de Colombia}"), never given + family.
+    const protectedName = trimmed.match(/^\{([^{}]*)\}$/);
+    if (protectedName) {
+        return { ...emptyReferenceAuthor(), family: protectedName[1].trim() };
+    }
+
     if (trimmed.includes(",")) {
         const [family, given] = trimmed.split(",", 2);
         return {

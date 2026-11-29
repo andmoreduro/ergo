@@ -180,6 +180,14 @@ pub fn action_catalog() -> Vec<ActionDescriptor> {
             true,
         ),
         descriptor(
+            ActionId::EditorInsertAppendixBreak,
+            "action_editor_insert_appendix_break",
+            "editor",
+            "editor && !tableCell",
+            true,
+            true,
+        ),
+        descriptor(
             ActionId::EditorInsertReference,
             "action_editor_insert_reference",
             "editor",

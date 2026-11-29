@@ -6,7 +6,9 @@ import { Schema, type NodeSpec, type MarkSpec } from "prosemirror-model";
  * The schema mirrors the Érgo content AST: text-flow elements (paragraph,
  * heading, quote, list/enumeration) hold inline content, while block objects
  * (equation, figure, diagram, custom) are atoms whose full `DocumentElement` is
- * carried in the `element` attr and edited through an embedded NodeView. Tables
+ * carried in the `element` attr and edited through an embedded NodeView. The
+ * appendix break is a field-less atom of the same kind: a divider that marks
+ * where the annexes start (it never enters fine-grained mode). Tables
  * are block atoms with an isolated nested ProseMirror view (`tableBlockNodeView`).
  *
  * Inline content carries marks (strong/em/underline) plus two inline atoms:
@@ -259,6 +261,7 @@ const blockObjectNodes: Record<string, NodeSpec> = {
     figure: atomBlock("Figure"),
     diagram: atomBlock("Diagram"),
     custom: atomBlock("Custom"),
+    appendix_break: atomBlock("AppendixBreak"),
     table_block: atomBlock("Table"),
 };
 
@@ -325,11 +328,15 @@ export const TEXT_FIELD_NODES = new Set([
 /** Isolating table block atom; edited via nested ProseMirror view. */
 export const TABLE_BLOCK_NODE = "table_block";
 
+/** Field-less atom marking where the annexes start (`AppendixBreak`). */
+export const APPENDIX_BREAK_NODE = "appendix_break";
+
 export const ATOM_BLOCK_NODES = new Set([
     "equation",
     "figure",
     "diagram",
     "custom",
+    APPENDIX_BREAK_NODE,
     TABLE_BLOCK_NODE,
 ]);
 

@@ -76,7 +76,8 @@ flowchart LR
             E4_11[US4.11 Element settings]
             E4_12[US4.12 Delete confirm]
             E4_13[US4.13 Sanitization]
-            J4 --- E3_3 --- E4_1 --- E4_2 --- E4_3 --- E4_4 --- E4_8 --- E4_9 --- E4_10 --- E4_11 --- E4_12 --- E4_13
+            E4_15[US4.15 Annexes]
+            J4 --- E3_3 --- E4_1 --- E4_2 --- E4_3 --- E4_4 --- E4_8 --- E4_9 --- E4_10 --- E4_11 --- E4_12 --- E4_13 --- E4_15
         end
         subgraph S5 [Rich elements and refs]
             direction TB

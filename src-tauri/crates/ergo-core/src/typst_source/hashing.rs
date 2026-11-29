@@ -87,6 +87,9 @@ fn hash_document_element(element: &DocumentElement, hasher: &mut impl Hasher) {
             c.element_type.hash(hasher);
             hash_json_map(&c.fields, hasher);
         }
+        DocumentElement::AppendixBreak(marker) => {
+            marker.id.hash(hasher);
+        }
     }
 }
 

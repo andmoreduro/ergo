@@ -60,6 +60,10 @@ describe("biblatexAuthors", () => {
             family: "García",
             given: "Ana",
         });
+        expect(parseAuthorPart("{Congreso de la República de Colombia}")).toEqual({
+            ...emptyReferenceAuthor(),
+            family: "Congreso de la República de Colombia",
+        });
         expect(
             parseAuthorPart("given-i=JS, given={Joshua S.}, family=Gans"),
         ).toEqual({

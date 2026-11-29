@@ -256,15 +256,17 @@ describe("DocumentElement ↔ PM node round-trip", () => {
         );
     });
 
-    it("round-trips atom block elements verbatim", () => {
-        const equation = {
-            type: "Equation" as const,
+    it.each<DocumentElement>([
+        {
+            type: "Equation",
             id: "eq1",
             latex_source: "x^2",
             is_block: true,
-            syntax: "latex" as const,
-        };
-        expect(roundTrip(equation)).toEqual(equation);
+            syntax: "latex",
+        },
+        { type: "AppendixBreak", id: "annex-break" },
+    ])("round-trips the $type atom block verbatim", (element) => {
+        expect(roundTrip(element)).toEqual(element);
     });
 });
 

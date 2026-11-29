@@ -6,16 +6,18 @@
 #import "utils/symbols-page.typ": symbols-page
 #import "utils/umb-outlines.typ": umb-outlines
 #import "utils/constants.typ": double-spacing, first-indent-length
-#import "utils/headings.typ": chapter-numbering
+#import "utils/headings.typ": chapter-numbering, unnumbered-introduction as unnumbered-introduction-state
 
 
 /// UMB graduate-work APA 7 (guía resumida Biblioteca UMB).
 #let apa-style(
   font-size: 12pt,
   custom-terms: (:),
+  unnumbered-introduction: false,
   body,
 ) = {
   context language-terms.update(custom-terms)
+  unnumbered-introduction-state.update(unnumbered-introduction)
 
   set text(
     size: font-size,
@@ -47,14 +49,16 @@
   show heading: set block(spacing: double-spacing)
   set heading(numbering: none)
 
-  // Body chapters only (`outlined: true`): level 1 "Capítulo I:", 2 → 1.1., 3 → 1.1.1.
+  // Body chapters only (`outlined: true`): level 1 "Capítulo I:", 2 → 1.1, 3 → 1.1.1.
   // Front matter, `#outline` titles, and `numbering: none` headings stay unnumbered.
   show heading.where(level: 1, outlined: true): set heading(numbering: chapter-numbering)
   show heading.where(level: 2, outlined: true): set heading(numbering: chapter-numbering)
   show heading.where(level: 3, outlined: true): set heading(numbering: chapter-numbering)
 
   show heading.where(level: 1): set align(center)
-  show heading.where(level: 3).or(heading.where(level: 5)).or(heading.where(level: 6)): set text(
+  // Plantilla institucional UMB: level 3 is bold upright, indented like a paragraph's first line.
+  show heading.where(level: 3): it => block(sticky: true, inset: (left: first-indent-length), it)
+  show heading.where(level: 5).or(heading.where(level: 6)): set text(
     style: "italic",
   )
   show heading.where(level: 4).or(heading.where(level: 5)).or(heading.where(level: 6)): it => [
@@ -81,12 +85,14 @@
     placement: auto,
   )
 
-  set figure.caption(separator: parbreak(), position: top)
+  // Plantilla institucional UMB: "Tabla 1 *Título*" on one line above the
+  // figure, label not bold, 10 pt, left aligned.
+  set figure.caption(separator: [ ], position: top)
   show figure.caption: set text(size: 10pt)
   show figure.caption: set align(left)
   show figure.caption: set par(first-line-indent: 0em)
   show figure.caption: it => {
-    strong[#it.supplement #context it.counter.display(it.numbering)]
+    [#it.supplement #context it.counter.display(it.numbering)]
     it.separator
     emph(it.body)
   }
@@ -146,17 +152,24 @@
   ]
 
   show outline.entry: it => context {
-    if (
-      (
-        it.element.supplement == [#context get-terms(text.lang, text.script).Appendix]
-      )
-        and it.element.has("level")
-        and it.element.level == 1
-    ) {
-      link(it.element.location(), it.indented([#it.element.supplement #it.prefix().], it.inner()))
-    } else {
-      it
+    let el = it.element
+    if el.func() == heading and el.level == 1 {
+      let annex-term = get-terms(text.lang, text.script).Appendix
+      if el.supplement == [#annex-term] {
+        // "Anexo: Título" / "Anexo A: Título", like the annex heading itself.
+        let label = if el.numbering == none [#el.supplement:] else [#el.supplement #it.prefix():]
+        return it.indented(none, [#label #it.inner()])
+      }
+      if (
+        el.numbering != none
+          and counter(heading).at(el.location()).first() == 1
+          and unnumbered-introduction-state.at(el.location())
+      ) {
+        // Unnumbered introduction: no empty prefix gap before the title.
+        return it.indented(none, it.inner())
+      }
     }
+    it
   }
 
   set outline(depth: 3, indent: 2em)

@@ -11,6 +11,7 @@ import {
     richTextQuoteAttributionFields,
 } from "../quoteAttribution";
 import {
+    APPENDIX_BREAK_NODE,
     ATOM_BLOCK_NODES,
     INLINE_EQUATION_NODE,
     INLINE_QUOTE_NODE,
@@ -264,6 +265,7 @@ const ATOM_NODE_BY_TYPE: Record<string, string> = {
     Figure: "figure",
     Diagram: "diagram",
     Custom: "custom",
+    AppendixBreak: APPENDIX_BREAK_NODE,
 };
 
 const skipListItemBlockChild = (parent: PMNode, child: PMNode): boolean =>
@@ -364,6 +366,7 @@ export const elementToNode = (
         case "Figure":
         case "Diagram":
         case "Custom":
+        case "AppendixBreak":
             return schema.nodes[ATOM_NODE_BY_TYPE[element.type]].create({
                 element,
                 elementId: element.id,

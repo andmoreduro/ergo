@@ -17,8 +17,9 @@ import styles from "./blockObjectNodeViews.module.css";
 import "./blockObjectNodeViews.global.css";
 
 /**
- * React NodeViews for block-object elements (equation, figure, diagram, custom).
- * Reuses the existing structured editors and action context from `ElementEditor`.
+ * React NodeViews for block-object elements (equation, figure, diagram, custom,
+ * appendix break). Reuses the existing structured editors and action context
+ * from `ElementEditor`.
  *
  * The NodeView only owns its DOM host; the React content is rendered by the host
  * `ProseMirrorBodyEditor` through `registry` (a portal into this DOM), keeping it

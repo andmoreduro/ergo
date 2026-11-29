@@ -88,6 +88,8 @@
 
           { "key": "caption", "type": "content", "label": "Caption" },
 
+          { "key": "source", "type": "content", "label": "Source" },
+
           { "key": "note", "type": "content", "label": "Note" },
 
           { "key": "specific-note", "type": "content", "label": "Specific note" },
@@ -106,7 +108,9 @@
 
       "params": [
 
-        { "key": "font-size", "type": "length", "source": "settings.font_size", "default": "12pt" }
+        { "key": "font-size", "type": "length", "source": "settings.font_size", "default": "12pt" },
+
+        { "key": "unnumbered-introduction", "type": "boolean", "source": "options.unnumbered_introduction", "default": "true" }
 
       ]
 
@@ -133,6 +137,8 @@
           { "key": "affiliations", "type": "affiliation_map", "source": "inputs.affiliations" },
 
           { "key": "titles", "type": "degree_map", "source": "inputs.titles" },
+
+          { "key": "degree", "type": "content", "source": "inputs.degree" },
 
           { "key": "advisor", "type": "dictionary", "source": "inputs.advisor" },
 
@@ -258,6 +264,8 @@
 
       { "id": "titles", "type": "simple_list", "label": "Degrees", "importance": "optional", "items": { "type": "content", "label": "Degree" } },
 
+      { "id": "degree", "type": "string", "label": "Degree to obtain", "importance": "optional" },
+
       { "id": "faculties", "type": "simple_list", "label": "Faculties", "importance": "optional", "items": { "type": "string", "label": "Faculty" } },
 
       {
@@ -382,7 +390,7 @@
 
         "inputs": [
 
-          "title", "authors", "affiliations", "titles", "faculties", "advisor", "co_advisor", "city", "country", "year", "authorities", "dedication", "acknowledgements", "abstract_es", "keywords_es", "abstract_en", "keywords_en"
+          "title", "authors", "affiliations", "titles", "degree", "faculties", "advisor", "co_advisor", "city", "country", "year", "authorities", "dedication", "acknowledgements", "abstract_es", "keywords_es", "abstract_en", "keywords_en"
 
         ]
 
@@ -459,6 +467,20 @@
           }
 
         ]
+
+      },
+
+      {
+
+        "id": "unnumbered_introduction",
+
+        "label": "Unnumbered introduction",
+
+        "description": "The first body chapter is the introduction: it has no chapter number and Chapter I starts after it.",
+
+        "kind": "boolean",
+
+        "default": true
 
       }
 

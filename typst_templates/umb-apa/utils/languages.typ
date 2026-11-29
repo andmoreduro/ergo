@@ -28,7 +28,7 @@
       "Author Note": "Nota del autor",
       "Abstract": "Resumen",
       "Keywords": "Palabras clave",
-      "Appendix": "Apéndice",
+      "Appendix": "Anexo",
       "Chapter": "Capítulo",
       "Dedication": "Dedicatoria",
       "List of symbols": "Lista de símbolos",

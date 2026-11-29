@@ -59,8 +59,8 @@ const MenubarComponent = ({
                   },
                   {
                       type: "item" as const,
-                      label: m.menubar_export(),
-                      commandId: "workspace::ExportSvg" as const,
+                      label: m.menubar_export_pdf(),
+                      commandId: "workspace::ExportPdf" as const,
                   },
                   {
                       type: "item" as const,
@@ -116,6 +116,12 @@ const MenubarComponent = ({
                               type: "item" as const,
                               label: m.menubar_insert_reference(),
                               commandId: "editor::InsertReference" as const,
+                          },
+                          { type: "separator" as const },
+                          {
+                              type: "item" as const,
+                              label: m.menubar_insert_appendix_break(),
+                              commandId: "editor::InsertAppendixBreak" as const,
                           },
                       ],
                   },
