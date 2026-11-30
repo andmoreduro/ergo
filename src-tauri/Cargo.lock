@@ -1274,7 +1274,7 @@ dependencies = [
 
 [[package]]
 name = "ergo"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "ergo-core",
@@ -1300,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "ergo-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "fontdb",
@@ -1326,7 +1326,7 @@ dependencies = [
 
 [[package]]
 name = "ergo-engine-wasm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "comemo",
@@ -1352,7 +1352,7 @@ dependencies = [
 
 [[package]]
 name = "ergo-typst-render"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "comemo",
