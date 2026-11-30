@@ -43,8 +43,8 @@ fn bibliography_references_emit_citation_key_not_element_label() {
         &bibliography_keys,
     );
 
-    assert!(builder.source.contains("@bib-ref-1"));
-    assert!(!builder.source.contains("@ergo-bib-ref-1"));
+    assert!(builder.source.contains(r#"label("bib-ref-1")"#));
+    assert!(!builder.source.contains("ergo-bib-ref-1"));
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn element_references_keep_ergo_label_tokens() {
     let bibliography_keys = HashMap::new();
     assert_eq!(
         typst_reference_marker("equation-1", &bibliography_keys),
-        "@ergo-equation-1"
+        r#"#ref(label("ergo-equation-1"));"#
     );
 }
 

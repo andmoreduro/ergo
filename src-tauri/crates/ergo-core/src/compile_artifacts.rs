@@ -435,7 +435,9 @@ mod tests {
                     equation_syntax: EquationSyntax::Typst,
                     ..Default::default()
                 },
-                rich_text(" for details."),
+                // No space after the citation: the reference ends where its
+                // chip ends, whatever is typed next.
+                rich_text("and the text right after it."),
             ],
         }));
 
@@ -471,7 +473,7 @@ mod tests {
             let element_source = vfs.read_source("elements/p-1.typ").unwrap();
             // Citations use the BibLaTeX entry key, not the Érgo element id.
             assert!(
-                element_source.contains("@smith2020"),
+                element_source.contains(r#"#ref(label("smith2020"));and the text"#),
                 "{template_id} citation should use the biblatex entry key; got:\n{element_source}"
             );
             compile_project(vfs, template_id);

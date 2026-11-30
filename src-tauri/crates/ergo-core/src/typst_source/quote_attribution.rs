@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::paths::label_for_id;
+use super::references::typst_reference_label;
 use crate::document_source_builder::escape_typst_markup;
 
 /// Typst `attribution:` argument for `#quote(...)`, from free text or a bibliography entry.
@@ -18,16 +18,13 @@ pub(crate) fn format_quote_attribution_param(
     None
 }
 
-/// Bibliography attribution uses a Typst label (`<key>`), not an inline `@cite`.
+/// Bibliography attribution is the entry's label, which the template cites; not
+/// an inline citation.
 pub(crate) fn typst_quote_attribution_reference(
     reference_id: &str,
     bibliography_keys: &HashMap<String, String>,
 ) -> String {
-    if let Some(citation_key) = bibliography_keys.get(reference_id) {
-        format!("<{citation_key}>")
-    } else {
-        format!("<{}>", label_for_id(reference_id))
-    }
+    typst_reference_label(reference_id, bibliography_keys)
 }
 
 #[cfg(test)]
@@ -55,7 +52,7 @@ mod tests {
         )]);
         assert_eq!(
             format_quote_attribution_param(None, Some("ref-1"), &keys),
-            Some("<smith2020>".to_string())
+            Some(r#"label("smith2020")"#.to_string())
         );
     }
 
@@ -63,7 +60,7 @@ mod tests {
     fn reference_label_falls_back_to_element_label() {
         assert_eq!(
             typst_quote_attribution_reference("ref-uuid", &HashMap::new()),
-            "<ergo-ref-uuid>"
+            r#"label("ergo-ref-uuid")"#
         );
     }
 
@@ -79,7 +76,7 @@ mod tests {
                 Some("ref-1"),
                 &keys,
             ),
-            Some("<smith2020>".to_string())
+            Some(r#"label("smith2020")"#.to_string())
         );
     }
 }

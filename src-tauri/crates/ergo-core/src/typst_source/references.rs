@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::ast::ReferenceEntry;
 
+use super::escape_typst_string;
 use super::paths::label_for_id;
 
 pub(crate) fn parse_biblatex_citation_key(biblatex: &str) -> Option<String> {
@@ -77,15 +78,34 @@ pub(crate) fn bibliography_citation_keys(references: &[ReferenceEntry]) -> HashM
         .collect()
 }
 
+/// Label expression, for code context, of a bibliography entry (its citation key)
+/// or of a document element. Written as `label("…")` rather than the `<…>`
+/// literal: a BibLaTeX key may hold characters the literal does not allow, and
+/// the string form takes any of them.
+pub(crate) fn typst_reference_label(
+    reference_id: &str,
+    bibliography_keys: &HashMap<String, String>,
+) -> String {
+    let name = bibliography_keys
+        .get(reference_id)
+        .cloned()
+        .unwrap_or_else(|| label_for_id(reference_id));
+    format!("label(\"{}\")", escape_typst_string(&name))
+}
+
+/// Inline citation or cross-reference in markup: a call ending in `;`, not the
+/// `@key` shorthand. The shorthand reads the letters, digits, `_`, `-`, `.` and
+/// `:` typed right after it as part of the key, so a citation followed by text
+/// without a space names a label that does not exist and the document stops
+/// compiling.
 pub(crate) fn typst_reference_marker(
     reference_id: &str,
     bibliography_keys: &HashMap<String, String>,
 ) -> String {
-    if let Some(citation_key) = bibliography_keys.get(reference_id) {
-        format!("@{citation_key}")
-    } else {
-        format!("@{}", label_for_id(reference_id))
-    }
+    format!(
+        "#ref({});",
+        typst_reference_label(reference_id, bibliography_keys)
+    )
 }
 
 #[cfg(test)]
@@ -114,7 +134,19 @@ mod tests {
             "ref-1".to_string(),
             "smith2020".to_string(),
         )]);
-        assert_eq!(typst_reference_marker("ref-1", &keys), "@smith2020");
+        assert_eq!(
+            typst_reference_marker("ref-1", &keys),
+            r#"#ref(label("smith2020"));"#
+        );
+    }
+
+    #[test]
+    fn reference_labels_take_any_citation_key() {
+        let keys = HashMap::from([("ref-1".to_string(), r#"smith/2020+"a""#.to_string())]);
+        assert_eq!(
+            typst_reference_label("ref-1", &keys),
+            r#"label("smith/2020+\"a\"")"#
+        );
     }
 
     #[test]
