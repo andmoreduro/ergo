@@ -88,7 +88,7 @@ Global settings outside project archives:
 Bundled install resources:
 
 - `defaults/default_settings.json` — single source of global-settings defaults, embedded into the binary at build time and mirrored by the frontend boot fallback (guarded by a test)
-- `defaults/default_keymap.json` — bundled keymap bindings, read at runtime and merged under the user's `keymap.json` profiles
+- `defaults/default_keymap.json` — bundled keymap bindings, embedded at build time into the backend and into the keymap resolver the frontend loads (a WebAssembly module among the frontend assets), and merged under the user's `keymap.json` profiles
 
 Per-project overrides: `.ergproj/project_settings.json`.
 

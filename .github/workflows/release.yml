@@ -48,9 +48,10 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
-      # The worker module imports the wasm-pack output (gitignored), which the
-      # editor tests load transitively.
-      - name: Build the WASM compiler
+      # The wasm-pack output is gitignored. The worker module imports the
+      # compiler, which the editor tests load transitively, and the tests that
+      # press keys resolve them with the keymap resolver.
+      - name: Build the WASM packages
         run: pnpm build:wasm:dev
 
       - name: Frontend tests
@@ -58,7 +59,7 @@ jobs:
 
       - name: Rust tests
         working-directory: src-tauri
-        run: cargo test -p ergo -p ergo-core -- --skip export_typescript_bindings
+        run: cargo test -p ergo -p ergo-core -p ergo-keymap-wasm -- --skip export_typescript_bindings
 
   build-windows:
     name: Build and publish (Windows)
