@@ -339,7 +339,10 @@ export const GlobalSettingsPanel = () => {
                         fullWidth
                         value={String(settings.preview_draft_render_factor ?? 1.0)}
                         options={[
-                            { value: "1", label: "100% (crisp)" },
+                            {
+                                value: "1",
+                                label: m.settings_preview_draft_render_factor_full(),
+                            },
                             { value: "0.75", label: "75%" },
                             { value: "0.5", label: "50%" },
                             { value: "0.25", label: "25%" },
@@ -366,7 +369,10 @@ export const GlobalSettingsPanel = () => {
                             settings.preview_render_overscan_factor ?? 0,
                         )}
                         options={[
-                            { value: "0", label: "0% (exact)" },
+                            {
+                                value: "0",
+                                label: m.settings_preview_render_overscan_factor_none(),
+                            },
                             { value: "0.25", label: "25%" },
                             { value: "0.5", label: "50%" },
                             { value: "1", label: "100%" },
