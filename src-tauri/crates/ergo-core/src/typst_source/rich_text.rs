@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::ast::{EquationSyntax, RichText};
 use crate::document_source_builder::{escape_typst_markup, SourceBuilder};
+use crate::quote_policy::{count_words, QuotePolicySpec};
 
 use super::escape_typst_string;
 use super::quote_attribution;
@@ -44,7 +45,123 @@ pub(crate) fn push_rich_text_field_with_emphasis(
     emphasis: RichTextEmphasis,
 ) {
     let mut field_utf16_offset = 0;
+    push_rich_text_spans(
+        builder,
+        element_id,
+        field_id,
+        content,
+        bibliography_keys,
+        emphasis,
+        &mut field_utf16_offset,
+    );
+}
 
+fn utf16_len(text: &str) -> usize {
+    text.chars().map(char::len_utf16).sum()
+}
+
+/// `#quote(block: …, attribution: …)[text]` for a quotation span, without the
+/// `;` an inline call ends with.
+fn quote_call(span: &RichText, block: bool, bibliography_keys: &HashMap<String, String>) -> String {
+    let mut call = format!("#quote(block: {block}");
+    if let Some(attribution) = quote_attribution::format_quote_attribution_param(
+        span.quote_attribution_text.as_deref(),
+        span.quote_attribution_reference_id.as_deref(),
+        bibliography_keys,
+    ) {
+        call.push_str(&format!(", attribution: {attribution}"));
+    }
+    call.push_str(&format!(")[{}]", escape_typst_markup(span.text.trim())));
+    call
+}
+
+/// Whether the template's policy makes this span a block quotation (APA: forty
+/// words or more).
+fn is_block_quote(span: &RichText, policy: Option<&QuotePolicySpec>) -> bool {
+    span.kind.as_deref() == Some("quote")
+        && policy.is_some_and(|policy| policy.should_emit_as_block(count_words(&span.text)))
+}
+
+/// Generates the text of a paragraph element, wrapped and labelled.
+///
+/// A quotation the template's policy makes a block cannot sit inside the
+/// paragraph: Typst drops a block that occurs in one. It ends the paragraph,
+/// stands on its own and the text after it goes on in a paragraph of its own, so
+/// one element becomes a run of `#par([…])` and `#quote(block: true, …)[…]`
+/// pieces. The label goes on the last one. Pieces without text are left out; an
+/// empty `#par([])` would still take a line.
+pub(crate) fn push_paragraph(
+    builder: &mut SourceBuilder,
+    element_id: &str,
+    field_id: &str,
+    content: &[RichText],
+    bibliography_keys: &HashMap<String, String>,
+    quote_policy: Option<&QuotePolicySpec>,
+    label: &str,
+) {
+    let mut pieces: Vec<SourceBuilder> = Vec::new();
+    let mut field_utf16_offset = 0;
+
+    let push_text_run = |run: &[RichText], offset: &mut usize, pieces: &mut Vec<SourceBuilder>| {
+        let mut text = SourceBuilder::default();
+        push_rich_text_spans(
+            &mut text,
+            element_id,
+            field_id,
+            run,
+            bibliography_keys,
+            RichTextEmphasis::Full,
+            offset,
+        );
+        if !text.source.trim().is_empty() {
+            let mut piece = SourceBuilder::default();
+            piece.push_literal("#par([");
+            piece.push_builder(text);
+            piece.push_literal("])");
+            pieces.push(piece);
+        }
+    };
+
+    let mut run_start = 0;
+    for (index, span) in content.iter().enumerate() {
+        if !is_block_quote(span, quote_policy) {
+            continue;
+        }
+        push_text_run(&content[run_start..index], &mut field_utf16_offset, &mut pieces);
+        let mut quote = SourceBuilder::default();
+        quote.push_generated_field_marker(
+            element_id,
+            field_id,
+            &quote_call(span, true, bibliography_keys),
+            field_utf16_offset,
+        );
+        field_utf16_offset += utf16_len(&span.text);
+        pieces.push(quote);
+        run_start = index + 1;
+    }
+    push_text_run(&content[run_start..], &mut field_utf16_offset, &mut pieces);
+
+    let last = pieces.len().saturating_sub(1);
+    for (index, piece) in pieces.into_iter().enumerate() {
+        builder.push_builder(piece);
+        if index == last {
+            builder.push_literal(&format!(" <{label}>"));
+        }
+        builder.push_literal("\n\n");
+    }
+}
+
+/// Emits `content` as inline markup. `field_utf16_offset` is where these spans
+/// start inside the field, and is advanced past them.
+fn push_rich_text_spans(
+    builder: &mut SourceBuilder,
+    element_id: &str,
+    field_id: &str,
+    content: &[RichText],
+    bibliography_keys: &HashMap<String, String>,
+    emphasis: RichTextEmphasis,
+    field_utf16_offset: &mut usize,
+) {
     for span in content {
         if span.kind.as_deref() == Some("reference") {
             if let Some(reference_id) = span.reference_id.as_deref() {
@@ -52,7 +169,7 @@ pub(crate) fn push_rich_text_field_with_emphasis(
                     element_id,
                     field_id,
                     &typst_reference_marker(reference_id, bibliography_keys),
-                    field_utf16_offset,
+                    *field_utf16_offset,
                 );
             }
             continue;
@@ -78,34 +195,25 @@ pub(crate) fn push_rich_text_field_with_emphasis(
                         element_id,
                         field_id,
                         &generated,
-                        field_utf16_offset,
+                        *field_utf16_offset,
                     );
                 }
-                field_utf16_offset += equation_source.chars().map(char::len_utf16).sum::<usize>();
+                *field_utf16_offset += utf16_len(equation_source);
             }
             continue;
         }
 
         if span.kind.as_deref() == Some("quote") {
-            let text = span.text.trim();
-            if !text.is_empty() {
-                let mut call = "#quote(block: false".to_string();
-                if let Some(attribution) = quote_attribution::format_quote_attribution_param(
-                    span.quote_attribution_text.as_deref(),
-                    span.quote_attribution_reference_id.as_deref(),
-                    bibliography_keys,
-                ) {
-                    call.push_str(&format!(", attribution: {attribution}"));
-                }
-                call.push_str(&format!(")[{}];", escape_typst_markup(text)));
+            if !span.text.trim().is_empty() {
+                // The trailing `;` ends the embedded call, like the other embeds.
                 builder.push_generated_field_marker(
                     element_id,
                     field_id,
-                    &call,
-                    field_utf16_offset,
+                    &format!("{};", quote_call(span, false, bibliography_keys)),
+                    *field_utf16_offset,
                 );
             }
-            field_utf16_offset += span.text.chars().map(char::len_utf16).sum::<usize>();
+            *field_utf16_offset += utf16_len(&span.text);
             continue;
         }
 
@@ -127,7 +235,7 @@ pub(crate) fn push_rich_text_field_with_emphasis(
             element_id,
             field_id,
             &span.text,
-            &mut field_utf16_offset,
+            field_utf16_offset,
         );
         if italic {
             builder.push_literal("]");
@@ -157,6 +265,96 @@ mod tests {
             &HashMap::new(),
         );
         builder.source
+    }
+
+    fn text(value: &str) -> RichText {
+        RichText {
+            text: value.to_string(),
+            ..Default::default()
+        }
+    }
+
+    fn quotation(words: usize) -> RichText {
+        RichText {
+            text: vec!["palabra"; words].join(" "),
+            kind: Some("quote".to_string()),
+            quote_attribution_text: Some("(Autor, 2020, p. 5)".to_string()),
+            ..Default::default()
+        }
+    }
+
+    fn render_paragraph(content: &[RichText], policy: Option<&QuotePolicySpec>) -> SourceBuilder {
+        let mut builder = SourceBuilder::default();
+        push_paragraph(
+            &mut builder,
+            "p-1",
+            "p-1:text",
+            content,
+            &HashMap::new(),
+            policy,
+            "ergo-p-1",
+        );
+        builder
+    }
+
+    /// Typst drops a block that occurs inside a paragraph, so a quotation the
+    /// policy makes a block is generated between paragraph pieces, never in one.
+    #[test]
+    fn long_quotation_stands_between_the_pieces_of_its_paragraph() {
+        let policy = QuotePolicySpec::ThresholdWords(40);
+        let long = quotation(40);
+        let words = long.text.clone();
+        let attribution = "attribution: [(Autor, 2020, p. 5)]";
+
+        let split = render_paragraph(
+            &[text("Antes "), long.clone(), text(" después.")],
+            Some(&policy),
+        );
+        assert_eq!(
+            split.source,
+            format!(
+                "#par([Antes ])\n\n#quote(block: true, {attribution})[{words}]\n\n#par([ después.]) <ergo-p-1>\n\n"
+            )
+        );
+
+        // Text positions keep counting through the quotation.
+        let ranges = split.into_absolute_field_ranges("section", "elements/p-1.typ", 0);
+        let marker = ranges
+            .iter()
+            .position(|entry| entry.segments.is_empty())
+            .expect("the quotation is mapped as one generated marker");
+        assert_eq!(ranges[marker].fallback_caret_utf16_offset, Some("Antes ".len()));
+        let after = ranges[marker + 1..]
+            .iter()
+            .flat_map(|entry| entry.segments.iter())
+            .next()
+            .expect("the text after the quotation is mapped");
+        assert_eq!(after.field_utf16_start, "Antes ".len() + words.len());
+
+        // A piece without text is left out: `#par([])` would take a line.
+        assert_eq!(
+            render_paragraph(&[long.clone(), text(" ")], Some(&policy)).source,
+            format!("#quote(block: true, {attribution})[{words}] <ergo-p-1>\n\n")
+        );
+    }
+
+    #[test]
+    fn quotation_stays_in_the_paragraph_below_the_threshold_or_without_a_policy() {
+        let policy = QuotePolicySpec::ThresholdWords(40);
+        let short = quotation(39);
+        let inline = format!(
+            "#par([Antes #quote(block: false, attribution: [(Autor, 2020, p. 5)])[{}]; después.]) <ergo-p-1>\n\n",
+            short.text
+        );
+        assert_eq!(
+            render_paragraph(&[text("Antes "), short.clone(), text(" después.")], Some(&policy)).source,
+            inline
+        );
+
+        let long = quotation(60);
+        assert!(render_paragraph(&[text("Antes "), long, text(" después.")], None)
+            .source
+            .starts_with("#par([Antes #quote(block: false"));
     }
 
     #[test]

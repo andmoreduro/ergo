@@ -43,7 +43,7 @@
 - **US4.5 — Tables:** Insert tables; edit cells in ProseMirror; add/remove rows and columns, merge/split cells, and set placement, table width and per-column sizes in a settings panel, alongside the caption, source and note fields.
 - **US4.6 — Figures:** Insert image figures (file pick or paste); configure width, caption, source, and note fields per template `element_overrides`.
 - **US4.7 — Equations:** Edit block and inline equations with Typst or LaTeX **input** syntax; Rust sanitizes and emits Typst math for compile. A syntax toggle is available per field and as a global default. An inline equation goes to a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the insert action does nothing.
-- **US4.8 — Quotes:** Insert quotes inline within a paragraph, with an attribution field that is either free text or a bibliography entry.
+- **US4.8 — Quotes:** Insert quotes inline within a paragraph, with an attribution field that is either free text or a bibliography entry. A quote in a paragraph that reaches the template's word threshold (forty words in the bundled APA templates) is set as a block quotation between the text before and after it.
 - **US4.9 — Lists:** Insert bullet and numbered lists with nested item editing.
 - **US4.10 — Diagrams:** Author Mermaid diagram definitions; the app generates SVG assets, syncs them to the VFS, and shows resource previews.
 - **US4.11 — Element settings:** Open an element settings panel for the focused table, figure, diagram, equation, or quote via the element's settings button or a shortcut.

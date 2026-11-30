@@ -141,19 +141,19 @@ fn generate_element_typst(
             let element_id = &paragraph.id;
             let field_id = rich_text_field_id(element_id);
             let mut par_builder = SourceBuilder::default();
-            push_rich_text_field(
+            super::rich_text::push_paragraph(
                 &mut par_builder,
                 element_id,
                 &field_id,
                 &paragraph.content,
                 bibliography_keys,
+                template.editor.quote_policy.as_ref(),
+                label,
             );
             if par_builder.source.trim().is_empty() {
                 builder.clear();
             } else {
-                builder.push_literal("#par([");
                 builder.push_builder(par_builder);
-                builder.push_literal(&format!("]) <{label}>\n\n"));
             }
         }
         DocumentElement::Quote(quote) => {

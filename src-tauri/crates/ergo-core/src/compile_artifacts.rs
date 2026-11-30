@@ -569,6 +569,58 @@ mod tests {
         }
     }
 
+    /// APA sets a quotation of forty words or more as a block. Both templates
+    /// declare that threshold, and both must compile a paragraph that holds one,
+    /// attributed to a bibliography entry, with text before and after it.
+    #[test]
+    fn long_quotation_in_a_paragraph_compiles_as_a_block_on_both_templates() {
+        use crate::ast::{DocumentElement, Paragraph, ReferenceEntry, RichText};
+        use crate::test_fixtures::rich_text;
+
+        for template_id in ["apa7", "umb-apa"] {
+            let mut ast = match template_id {
+                "umb-apa" => crate::test_fixtures::default_umb_apa_project_ast(),
+                _ => crate::test_fixtures::default_apa7_project_ast(),
+            };
+            ast.references = vec![ReferenceEntry {
+                id: "ref-1".to_string(),
+                citation_key: "smith2020".to_string(),
+                biblatex: "@article{smith2020, author = {Smith}, title = {Demo}, year = {2020}}"
+                    .to_string(),
+            }];
+            let crate::ast::DocumentSection::Content(content) = &mut ast.sections[0];
+            content.elements.push(DocumentElement::Paragraph(Paragraph {
+                id: "p-1".to_string(),
+                content: vec![
+                    rich_text("As the source puts it, "),
+                    RichText {
+                        text: vec!["word"; 45].join(" "),
+                        kind: Some("quote".to_string()),
+                        quote_attribution_reference_id: Some("ref-1".to_string()),
+                        ..Default::default()
+                    },
+                    rich_text(" The argument goes on here."),
+                ],
+            }));
+
+            let vfs = Arc::new(VirtualFileSystem::new());
+            match template_id {
+                "umb-apa" => crate::test_fixtures::populate_umb_apa(&vfs),
+                _ => crate::test_fixtures::populate_versatile_apa(&vfs),
+            }
+            let session = DocumentSession::new(Arc::clone(&vfs));
+            session.sync_snapshot(ast).unwrap();
+
+            let source = vfs.read_source("elements/p-1.typ").unwrap();
+            assert!(
+                source.contains("])\n\n#quote(block: true, attribution: label(\"smith2020\"))[word")
+                    && source.contains("]\n\n#par([ The argument goes on here.])"),
+                "{template_id}: the quotation must stand between two paragraphs; got:\n{source}"
+            );
+            compile_project(vfs, template_id);
+        }
+    }
+
     #[test]
     fn minimal_bare_key_bibliography_entry_compiles() {
         use crate::ast::ReferenceEntry;
