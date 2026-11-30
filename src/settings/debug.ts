@@ -15,3 +15,26 @@ export function isDebugMenuEnabled(): boolean {
 
     return window.localStorage.getItem("ergo:debug") === "1";
 }
+
+/**
+ * Preview latency measurements: the overlay at the bottom of the preview pane,
+ * the per-paint console line and the `window.__ergoPerf` sample buffer. They are
+ * a diagnostic, so they stay off unless asked for, in development builds too:
+ *
+ * - at launch: `VITE_ERGO_PREVIEW_TELEMETRY=1 pnpm tauri dev`
+ * - in a running app, any build: `localStorage.setItem("ergo:telemetry", "1")`
+ *   and reload
+ *
+ * The perf harness has its own listener and does not depend on this.
+ */
+export function isPreviewTelemetryEnabled(): boolean {
+    if (import.meta.env.VITE_ERGO_PREVIEW_TELEMETRY === "1") {
+        return true;
+    }
+
+    if (typeof window === "undefined") {
+        return false;
+    }
+
+    return window.localStorage.getItem("ergo:telemetry") === "1";
+}

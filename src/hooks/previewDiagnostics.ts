@@ -1,4 +1,4 @@
-import { isDebugMenuEnabled } from "../settings/debug";
+import { isPreviewTelemetryEnabled } from "../settings/debug";
 import type { PreviewTelemetry } from "./previewTelemetry";
 
 let telemetryListener: ((telemetry: PreviewTelemetry) => void) | null = null;
@@ -11,14 +11,14 @@ export const setPreviewTelemetryListener = (
 
 /**
  * Fan-out for a finalized preview-telemetry sample (one per keystroke, once the
- * edited page has painted). Routes to the harness listener and, when debug is
- * on, mirrors the overlay's view to the console + `window.__ergoPerf` so the
+ * edited page has painted). Routes to the harness listener and, when the
+ * measurements are on, mirrors the overlay's view to the console + `window.__ergoPerf` so the
  * numbers are machine-readable without a human watching the on-screen overlay.
  */
 export const notifyPreviewTelemetry = (telemetry: PreviewTelemetry): void => {
     telemetryListener?.(telemetry);
 
-    if (isDebugMenuEnabled()) {
+    if (isPreviewTelemetryEnabled()) {
         previewTelemetrySamples.push(telemetry);
         if (previewTelemetrySamples.length > MAX_TELEMETRY_SAMPLES) {
             previewTelemetrySamples.shift();

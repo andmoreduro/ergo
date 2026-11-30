@@ -14,7 +14,7 @@ import type { DocumentResources } from "../bindings/DocumentResources";
 import type { PreviewPageFile } from "../bindings/PreviewPageFile";
 import { useDocumentCompilerSync } from "./useDocumentCompilerSync";
 import { notifyPreviewTelemetry } from "./previewDiagnostics";
-import { isDebugMenuEnabled } from "../settings/debug";
+import { isPreviewTelemetryEnabled } from "../settings/debug";
 import {
     elapsedMs,
     nowMs,
@@ -185,10 +185,10 @@ export function useCompiler(
                 domWriteMs: paintInfo?.domWriteMs ?? 0,
                 rasterMs: elapsedMs(domWrittenAt, paintedAt),
             };
-            // The telemetry state only feeds the debug overlay. Outside debug
-            // mode, skip the setState: it would otherwise change the memoized
+            // The telemetry state only feeds the latency overlay. While it is
+            // off, skip the setState: it would otherwise change the memoized
             // compiler object (and re-render the workspace) once per paint.
-            if (isDebugMenuEnabled()) {
+            if (isPreviewTelemetryEnabled()) {
                 setPreviewTelemetry(telemetry);
             }
             notifyPreviewTelemetry(telemetry);

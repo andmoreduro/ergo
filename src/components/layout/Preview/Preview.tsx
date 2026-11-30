@@ -24,7 +24,7 @@ import {
 } from "../../../preview/previewPointerAnchor";
 import { usePreviewPageMetrics } from "../../../hooks/usePreviewPageMetrics";
 import { nowMs, type PagePaintInfo } from "../../../hooks/previewTelemetry";
-import { isDebugMenuEnabled } from "../../../settings/debug";
+import { isPreviewTelemetryEnabled } from "../../../settings/debug";
 import type { useCompiler } from "../../../hooks/useCompiler";
 import { useActionDispatcher } from "../../../actions/runtime";
 import { PreviewContext } from "../../../actions/contexts/PreviewContext";
@@ -161,7 +161,7 @@ const PreviewComponent = forwardRef<PreviewHandle, PreviewProps>(
         [markMainPreviewPainted],
     );
     const showTelemetry =
-        isDebugMenuEnabled() && compiler.previewTelemetry !== null;
+        isPreviewTelemetryEnabled() && compiler.previewTelemetry !== null;
     const fallbackScrollRef = useRef<HTMLDivElement>(null);
     const previewScrollRef = scrollRef ?? fallbackScrollRef;
     const horizontalScrollRef = useRef<HTMLDivElement>(null);
