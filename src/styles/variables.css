@@ -95,7 +95,6 @@
     --layout-dialog-max-h: calc(var(--layout-dialog-available-h) * 0.8);
     --layout-overlay-gutter: var(--space-8);
     --layout-palette-offset-top: 12vh;
-    --layout-welcome-offset-top: -4vh;
     --layout-overlay-band: 40vh;
 
     /* Control targets (width & height) */

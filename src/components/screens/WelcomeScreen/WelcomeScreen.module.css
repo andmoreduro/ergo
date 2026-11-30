@@ -1,16 +1,26 @@
 .screen {
     display: grid;
+    /*
+     * The panel sits a little above the centre: the free height splits 2:3
+     * around it. When the panel needs all of it there is nothing left to split,
+     * so the panel takes the whole height and stays inside the window, with its
+     * list of recent projects scrolling.
+     */
+    grid-template-rows: minmax(0, 2fr) minmax(0, auto) minmax(0, 3fr);
+    justify-items: center;
     flex: 1;
-    place-items: center;
     min-height: 0;
+    padding-block: var(--space-6);
     background: var(--color-bg-primary);
     color: var(--color-text-primary);
 }
 
 .panel {
+    grid-row: 2;
     width: min(var(--width-welcome), calc(var(--layout-viewport-w) - var(--layout-overlay-gutter)));
-    margin-top: var(--layout-welcome-offset-top);
+    min-height: 0;
     display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
     gap: var(--space-6);
 }
 
@@ -73,12 +83,21 @@
     gap: var(--space-2);
 }
 
+/* Takes what is left of the panel's height; its list scrolls inside it. */
+.recentSection {
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+}
+
 .recentList {
     margin: 0;
     padding: 0;
     list-style: none;
     display: grid;
+    align-content: start;
     gap: var(--space-1);
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .recentItem {

@@ -96,7 +96,10 @@ export const WelcomeScreen = ({
                     </div>
                 </section>
 
-                <section className={styles.section} aria-labelledby="welcome-recent">
+                <section
+                    className={`${styles.section} ${styles.recentSection}`}
+                    aria-labelledby="welcome-recent"
+                >
                     <h2 id="welcome-recent" className={styles.sectionTitle}>
                         {m.welcome_recent_projects()}
                     </h2>
