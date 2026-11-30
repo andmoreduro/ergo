@@ -1,7 +1,7 @@
 {
   "name": "ergo",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "scripts": {
     "build:wasm": "wasm-pack build src-tauri/crates/ergo-engine-wasm --target web --out-dir ../../../src/wasm-compiler --release && wasm-pack build src-tauri/crates/ergo-keymap-wasm --target web --out-dir ../../../src/wasm-keymap --release",

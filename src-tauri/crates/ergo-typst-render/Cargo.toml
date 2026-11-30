@@ -1,6 +1,6 @@
 [package]
 name = "ergo-typst-render"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 description = "Vendored typst-render 0.15.1 plus a visible-band render_region for Ergo's canvas preview."
 license = "Apache-2.0"
