@@ -75,8 +75,10 @@ import {
 } from "../../../editor/EditorNavigationContext";
 import { useFieldNavigation } from "../../../editor/useFieldNavigation";
 import {
+    hasInlineInsertTarget,
     inlineInsertTarget,
     insertBodyReference,
+    subscribeInlineInsertTarget,
     type InlineInsertTarget,
 } from "../../../editor/prosemirror/bodyInsert";
 import { shouldInsertQuoteAsBlock } from "../../../editor/quote/quotePolicy";
@@ -298,8 +300,17 @@ const EditorComponent = ({
     );
 
     // Inline atoms (inline equation, quote, citation) go to a text caret in the
-    // body; a template form field holds text only.
+    // body or a table cell. Their buttons are available exactly when the insert
+    // would act: not from a template form field, which holds text only, and not
+    // while no editor holds a text caret (a caption being edited, a selected
+    // block, a field outside the document).
     const formFieldFocused = focusElementId === projectInputElementId;
+    const inlineInsertTargetAvailable = useSyncExternalStore(
+        subscribeInlineInsertTarget,
+        hasInlineInsertTarget,
+        () => false,
+    );
+    const inlineInsertUnavailable = formFieldFocused || !inlineInsertTargetAvailable;
     const quoteInsertsInline = !shouldInsertQuoteAsBlock(
         templateSpec?.editor?.quote_policy ?? null,
     );
@@ -481,8 +492,8 @@ const EditorComponent = ({
                     canDeleteFocusedTarget={canDeleteFocusedTarget}
                     activeTextMarks={activeTextMarks}
                     tableCellEditing={tableCellEditing}
-                    inlineInsertDisabled={formFieldFocused}
-                    quoteInsertDisabled={formFieldFocused && quoteInsertsInline}
+                    inlineInsertDisabled={inlineInsertUnavailable}
+                    quoteInsertDisabled={inlineInsertUnavailable && quoteInsertsInline}
                     {...toolbarHandlers}
                 />
                 <FindBar

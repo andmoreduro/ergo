@@ -115,7 +115,7 @@ sequenceDiagram
 ```
 
 - Inline atoms (citation, inline equation, inline quote) are inserted by replacing a text selection, so their target is the table cell being edited or, otherwise, the body, and only while that editor's selection is a text caret. The cell stays the target while the reference dialog holds DOM focus.
-- Without such a caret the insert does nothing and the reference dialog does not open: a template form field has focus (the body keeps its own caret meanwhile), or the body selection is a whole block (a selected figure or table, or one whose caption or source field is being edited).
+- Without such a caret the insert does nothing and the reference dialog does not open: a template form field has focus (the body keeps its own caret meanwhile), or the body selection is a whole block (a selected figure or table, or one whose caption or source field is being edited). The toolbar buttons for these inserts are enabled only while the insert has a target.
 
 ## 5. Export
 

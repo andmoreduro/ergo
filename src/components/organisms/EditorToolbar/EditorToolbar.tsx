@@ -34,8 +34,8 @@ export interface EditorToolbarProps {
     /** When true, only in-cell block inserts (no heading/table/figure/diagram). */
     tableCellEditing?: boolean;
     /**
-     * When true, a template form field has focus: inline atoms (inline equation,
-     * citation) have no place there.
+     * When true, an inline atom (inline equation, citation) has nowhere to go:
+     * no text caret in the body or in a table cell.
      */
     inlineInsertDisabled?: boolean;
     /** Same for the quote insert while the template inserts quotes inline. */

@@ -5,7 +5,10 @@ import { focusInlineEquationAfterInsert } from "./inlineEquationFocus";
 import { focusInlineQuoteAfterInsert } from "./inlineQuoteFocus";
 import { bodySchema } from "./schema";
 import { tableSchema } from "./table/tableSchema";
-import { isActiveTableCellEditing } from "./table/tableStructureBridge";
+import {
+    isActiveTableCellEditing,
+    subscribeActiveTableCellSession,
+} from "./table/tableStructureBridge";
 
 /** An editor whose text caret can take an inline atom. */
 export type InlineInsertTarget = EditorView;
@@ -41,6 +44,38 @@ export const inlineInsertTarget = (): InlineInsertTarget | null => {
         ? getActiveTableCellEditor()
         : getActiveBodyView();
     return view && holdsTextCaret(view) && !caretIsElsewhere(view) ? view : null;
+};
+
+/** Whether an inline atom has somewhere to go right now. */
+export const hasInlineInsertTarget = (): boolean => inlineInsertTarget() !== null;
+
+/**
+ * Notifies when `hasInlineInsertTarget` may have changed, for controls that show
+ * it. The answer follows DOM focus and the editors' selections, which move
+ * without any application state changing. The listener runs on the next frame,
+ * once the editors have handled the event that moved them.
+ */
+export const subscribeInlineInsertTarget = (listener: () => void): (() => void) => {
+    let frame = 0;
+    const schedule = (): void => {
+        if (frame === 0) {
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                listener();
+            });
+        }
+    };
+    document.addEventListener("selectionchange", schedule);
+    document.addEventListener("focusin", schedule);
+    document.addEventListener("focusout", schedule);
+    const unsubscribeCellSession = subscribeActiveTableCellSession(schedule);
+    return () => {
+        document.removeEventListener("selectionchange", schedule);
+        document.removeEventListener("focusin", schedule);
+        document.removeEventListener("focusout", schedule);
+        unsubscribeCellSession();
+        cancelAnimationFrame(frame);
+    };
 };
 
 /**
