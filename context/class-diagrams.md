@@ -57,8 +57,6 @@ classDiagram
         +String key
         +String title
     }
-    GlobalSettings ..> GlobalSettingsSaveReport : save result
-    GlobalSettings ..> TranslationServerStatus : derived status
     BibliographyLookupOutcome "1" o-- "0..*" LookupCandidate
     class ProjectSettings {
         +String? paper_size
