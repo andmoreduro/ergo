@@ -1,4 +1,5 @@
 use std::collections::hash_map::DefaultHasher;
+use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 use crate::ast::{DocumentElement, ListItem, RichText};
@@ -8,38 +9,53 @@ pub(crate) fn hash_source(source: &str) -> u64 {
     source.hash(&mut hasher);
     hasher.finish()
 }
-pub(crate) fn element_content_hash(element: &DocumentElement) -> u64 {
+
+/// Cache key of an element's generated fragment: everything the fragment is
+/// generated from. That is the element's own content and, for each bibliography
+/// entry it cites, the citation key the entry resolves to. A fragment whose
+/// entry was removed, restored or given another key is generated again even
+/// though the element itself did not change.
+pub(crate) fn element_content_hash(
+    element: &DocumentElement,
+    bibliography_keys: &HashMap<String, String>,
+) -> u64 {
     let mut hasher = DefaultHasher::new();
-    hash_document_element(element, &mut hasher);
+    hash_document_element(element, bibliography_keys, &mut hasher);
     hasher.finish()
 }
 
-fn hash_document_element(element: &DocumentElement, hasher: &mut impl Hasher) {
+fn hash_document_element(
+    element: &DocumentElement,
+    keys: &HashMap<String, String>,
+    hasher: &mut impl Hasher,
+) {
     std::mem::discriminant(element).hash(hasher);
     match element {
         DocumentElement::Heading(h) => {
             h.id.hash(hasher);
             h.level.hash(hasher);
-            hash_rich_text_slice(&h.content, hasher);
+            hash_rich_text_slice(&h.content, keys, hasher);
         }
         DocumentElement::Paragraph(p) => {
             p.id.hash(hasher);
-            hash_rich_text_slice(&p.content, hasher);
+            hash_rich_text_slice(&p.content, keys, hasher);
         }
         DocumentElement::Quote(q) => {
             q.id.hash(hasher);
-            hash_rich_text_slice(&q.content, hasher);
+            hash_rich_text_slice(&q.content, keys, hasher);
+            q.attribution_text.hash(hasher);
+            hash_reference(q.attribution_reference_id.as_deref(), keys, hasher);
         }
         DocumentElement::List(l) => {
             l.id.hash(hasher);
             for item in &l.items {
-                hash_list_item(item, hasher);
+                hash_list_item(item, keys, hasher);
             }
         }
         DocumentElement::Enumeration(e) => {
             e.id.hash(hasher);
             for item in &e.items {
-                hash_list_item(item, hasher);
+                hash_list_item(item, keys, hasher);
             }
         }
         DocumentElement::Equation(e) => {
@@ -57,7 +73,7 @@ fn hash_document_element(element: &DocumentElement, hasher: &mut impl Hasher) {
                 row.len().hash(hasher);
                 for cell in row {
                     for element in &cell.elements {
-                        hash_document_element(element, hasher);
+                        hash_document_element(element, keys, hasher);
                     }
                     cell.row_span.hash(hasher);
                     cell.col_span.hash(hasher);
@@ -69,7 +85,7 @@ fn hash_document_element(element: &DocumentElement, hasher: &mut impl Hasher) {
         DocumentElement::Figure(f) => {
             f.id.hash(hasher);
             f.asset_id.hash(hasher);
-            hash_document_element(&f.content, hasher);
+            hash_document_element(&f.content, keys, hasher);
             f.caption.hash(hasher);
             f.placement.hash(hasher);
             hash_json_map(&f.extra_fields, hasher);
@@ -93,15 +109,19 @@ fn hash_document_element(element: &DocumentElement, hasher: &mut impl Hasher) {
     }
 }
 
-fn hash_list_item(item: &ListItem, hasher: &mut impl Hasher) {
-    hash_rich_text_slice(&item.content, hasher);
+fn hash_list_item(item: &ListItem, keys: &HashMap<String, String>, hasher: &mut impl Hasher) {
+    hash_rich_text_slice(&item.content, keys, hasher);
     item.children.len().hash(hasher);
     for child in &item.children {
-        hash_list_item(child, hasher);
+        hash_list_item(child, keys, hasher);
     }
 }
 
-fn hash_rich_text_slice(content: &[RichText], hasher: &mut impl Hasher) {
+fn hash_rich_text_slice(
+    content: &[RichText],
+    keys: &HashMap<String, String>,
+    hasher: &mut impl Hasher,
+) {
     content.len().hash(hasher);
     for rt in content {
         rt.text.hash(hasher);
@@ -109,10 +129,22 @@ fn hash_rich_text_slice(content: &[RichText], hasher: &mut impl Hasher) {
         rt.italic.hash(hasher);
         rt.underline.hash(hasher);
         rt.kind.hash(hasher);
-        rt.reference_id.hash(hasher);
+        hash_reference(rt.reference_id.as_deref(), keys, hasher);
         rt.equation_source.hash(hasher);
         rt.equation_syntax.hash(hasher);
+        rt.quote_attribution_text.hash(hasher);
+        hash_reference(rt.quote_attribution_reference_id.as_deref(), keys, hasher);
     }
+}
+
+/// A reference and what it resolves to in the bibliography.
+fn hash_reference(
+    reference_id: Option<&str>,
+    keys: &HashMap<String, String>,
+    hasher: &mut impl Hasher,
+) {
+    reference_id.hash(hasher);
+    reference_id.and_then(|id| keys.get(id)).hash(hasher);
 }
 
 fn hash_json_map(

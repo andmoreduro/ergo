@@ -78,19 +78,22 @@ pub(crate) fn bibliography_citation_keys(references: &[ReferenceEntry]) -> HashM
         .collect()
 }
 
-/// Label expression, for code context, of a bibliography entry (its citation key)
-/// or of a document element. Written as `label("…")` rather than the `<…>`
-/// literal: a BibLaTeX key may hold characters the literal does not allow, and
-/// the string form takes any of them.
-pub(crate) fn typst_reference_label(
+/// `label("…")` expression, for code context. Written as a call rather than the
+/// `<…>` literal: a BibLaTeX key may hold characters the literal does not allow,
+/// and the string form takes any of them.
+fn label_expression(name: &str) -> String {
+    format!("label(\"{}\")", escape_typst_string(name))
+}
+
+/// Label of a bibliography entry (its citation key), or `None` when the entry is
+/// not in the bibliography.
+pub(crate) fn typst_citation_label(
     reference_id: &str,
     bibliography_keys: &HashMap<String, String>,
-) -> String {
-    let name = bibliography_keys
+) -> Option<String> {
+    bibliography_keys
         .get(reference_id)
-        .cloned()
-        .unwrap_or_else(|| label_for_id(reference_id));
-    format!("label(\"{}\")", escape_typst_string(&name))
+        .map(|key| label_expression(key))
 }
 
 /// Inline citation or cross-reference in markup: a call ending in `;`, not the
@@ -98,14 +101,21 @@ pub(crate) fn typst_reference_label(
 /// `:` typed right after it as part of the key, so a citation followed by text
 /// without a space names a label that does not exist and the document stops
 /// compiling.
+///
+/// A reference outlives its target: the element it points at can be deleted and
+/// the bibliography entry removed while the reference stays in the text. Typst
+/// refuses to compile a reference to a missing label, so anything that is not an
+/// entry of the bibliography is looked up first and printed as `??` when the
+/// document has no such label.
 pub(crate) fn typst_reference_marker(
     reference_id: &str,
     bibliography_keys: &HashMap<String, String>,
 ) -> String {
-    format!(
-        "#ref({});",
-        typst_reference_label(reference_id, bibliography_keys)
-    )
+    if let Some(citation) = typst_citation_label(reference_id, bibliography_keys) {
+        return format!("#ref({citation});");
+    }
+    let target = label_expression(&label_for_id(reference_id));
+    format!("#context if query({target}).len() > 0 {{ ref({target}) }} else [??];")
 }
 
 #[cfg(test)]
@@ -144,8 +154,18 @@ mod tests {
     fn reference_labels_take_any_citation_key() {
         let keys = HashMap::from([("ref-1".to_string(), r#"smith/2020+"a""#.to_string())]);
         assert_eq!(
-            typst_reference_label("ref-1", &keys),
-            r#"label("smith/2020+\"a\"")"#
+            typst_citation_label("ref-1", &keys),
+            Some(r#"label("smith/2020+\"a\"")"#.to_string())
+        );
+    }
+
+    #[test]
+    fn reference_outside_the_bibliography_is_looked_up_before_it_is_referenced() {
+        let marker = typst_reference_marker("fig-1", &HashMap::new());
+        let target = format!(r#"label("{}")"#, label_for_id("fig-1"));
+        assert_eq!(
+            marker,
+            format!("#context if query({target}).len() > 0 {{ ref({target}) }} else [??];")
         );
     }
 

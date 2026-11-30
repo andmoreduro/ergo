@@ -241,6 +241,52 @@ fn field_source_map_tracks_escaped_text_and_utf16_offsets() {
     );
 }
 
+/// The attribution is part of what a quote is generated from: changing nothing
+/// else must still replace the cached fragment.
+#[test]
+fn quote_attribution_change_regenerates_the_fragment() {
+    let vfs = Arc::new(VirtualFileSystem::new());
+    let session = DocumentSession::new(Arc::clone(&vfs));
+    let mut ast = basic_document_ast("Título", "");
+    let DocumentSection::Content(content) = &mut ast.sections[0];
+    content.elements.push(DocumentElement::Quote(crate::ast::Quote {
+        id: "quote-1".to_string(),
+        content: rich_text("Palabras citadas."),
+        attribution_text: Some("(Primera, 2020)".to_string()),
+        attribution_reference_id: None,
+    }));
+    content.elements.push(DocumentElement::Paragraph(Paragraph {
+        id: "paragraph-quote".to_string(),
+        content: vec![RichText {
+            text: "En línea".to_string(),
+            kind: Some("quote".to_string()),
+            quote_attribution_text: Some("(Primera, 2020)".to_string()),
+            ..Default::default()
+        }],
+    }));
+    session.sync_snapshot(ast.clone()).unwrap();
+
+    let DocumentSection::Content(content) = &mut ast.sections[0];
+    for element in &mut content.elements {
+        match element {
+            DocumentElement::Quote(quote) => {
+                quote.attribution_text = Some("(Segunda, 2021)".to_string());
+            }
+            DocumentElement::Paragraph(paragraph) if paragraph.id == "paragraph-quote" => {
+                paragraph.content[0].quote_attribution_text =
+                    Some("(Segunda, 2021)".to_string());
+            }
+            _ => {}
+        }
+    }
+    session.sync_snapshot(ast).unwrap();
+
+    for path in ["elements/quote-1.typ", "elements/paragraph-quote.typ"] {
+        let source = vfs.read_source(path).unwrap();
+        assert!(source.contains("(Segunda, 2021)"), "{path}: {source}");
+    }
+}
+
 #[test]
 fn marks_only_changed_section_dirty_on_text_edit() {
     let vfs = Arc::new(VirtualFileSystem::new());

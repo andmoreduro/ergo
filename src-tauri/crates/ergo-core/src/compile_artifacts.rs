@@ -480,6 +480,95 @@ mod tests {
         }
     }
 
+    /// A reference stays in the text after its target is gone: the bibliography
+    /// entry removed, the referenced element deleted. Typst refuses to compile a
+    /// reference to a missing label, so the generated sources must not hold one,
+    /// and a fragment follows its entry through removal, restore and a new key.
+    #[test]
+    fn references_to_removed_targets_keep_the_document_compiling() {
+        use crate::ast::{DocumentElement, Paragraph, Quote, ReferenceEntry, RichText};
+        use crate::document_session_types::DocumentEvent;
+        use crate::test_fixtures::rich_text;
+
+        let reference_span = |reference_id: &str| RichText {
+            text: "ref".to_string(),
+            kind: Some("reference".to_string()),
+            reference_id: Some(reference_id.to_string()),
+            ..Default::default()
+        };
+        let entry = |key: &str| ReferenceEntry {
+            id: "ref-1".to_string(),
+            citation_key: key.to_string(),
+            biblatex: format!("@article{{{key}, author = {{Smith}}, title = {{Demo}}, year = {{2020}}}}"),
+        };
+        let paragraph_source =
+            |vfs: &VirtualFileSystem| vfs.read_source("elements/p-1.typ").unwrap();
+
+        for template_id in ["apa7", "umb-apa"] {
+            let mut ast = match template_id {
+                "umb-apa" => crate::test_fixtures::default_umb_apa_project_ast(),
+                _ => crate::test_fixtures::default_apa7_project_ast(),
+            };
+            ast.references = vec![entry("smith2020")];
+            let crate::ast::DocumentSection::Content(content) = &mut ast.sections[0];
+            content.elements.push(DocumentElement::Paragraph(Paragraph {
+                id: "p-1".to_string(),
+                content: vec![
+                    rich_text("Cited "),
+                    reference_span("ref-1"),
+                    rich_text(" and an element that is not in the document "),
+                    reference_span("figure-gone"),
+                    rich_text("."),
+                ],
+            }));
+            content.elements.push(DocumentElement::Quote(Quote {
+                id: "q-1".to_string(),
+                content: vec![rich_text("Quoted words.")],
+                attribution_text: None,
+                attribution_reference_id: Some("ref-1".to_string()),
+            }));
+
+            let vfs = Arc::new(VirtualFileSystem::new());
+            match template_id {
+                "umb-apa" => crate::test_fixtures::populate_umb_apa(&vfs),
+                _ => crate::test_fixtures::populate_versatile_apa(&vfs),
+            }
+            let session = DocumentSession::new(Arc::clone(&vfs));
+            session.sync_snapshot(ast).unwrap();
+            assert!(paragraph_source(&vfs).contains(r#"#ref(label("smith2020"));"#));
+            compile_project(Arc::clone(&vfs), &format!("{template_id}, entry present"));
+
+            session
+                .apply_event(DocumentEvent::RemoveReference {
+                    reference_id: "ref-1".to_string(),
+                })
+                .unwrap();
+            assert!(
+                !paragraph_source(&vfs).contains("smith2020"),
+                "{template_id}: the citing fragment must be generated again; got:\n{}",
+                paragraph_source(&vfs)
+            );
+            compile_project(Arc::clone(&vfs), &format!("{template_id}, entry removed"));
+
+            session
+                .apply_event(DocumentEvent::RestoreReference {
+                    index: 0,
+                    reference: entry("smith2020"),
+                })
+                .unwrap();
+            assert!(paragraph_source(&vfs).contains(r#"#ref(label("smith2020"));"#));
+            compile_project(Arc::clone(&vfs), &format!("{template_id}, entry restored"));
+
+            session
+                .apply_event(DocumentEvent::UpdateReference {
+                    reference: entry("smith2021"),
+                })
+                .unwrap();
+            assert!(paragraph_source(&vfs).contains(r#"#ref(label("smith2021"));"#));
+            compile_project(vfs, &format!("{template_id}, entry with another key"));
+        }
+    }
+
     #[test]
     fn minimal_bare_key_bibliography_entry_compiles() {
         use crate::ast::ReferenceEntry;

@@ -47,15 +47,6 @@ fn bibliography_references_emit_citation_key_not_element_label() {
     assert!(!builder.source.contains("ergo-bib-ref-1"));
 }
 
-#[test]
-fn element_references_keep_ergo_label_tokens() {
-    let bibliography_keys = HashMap::new();
-    assert_eq!(
-        typst_reference_marker("equation-1", &bibliography_keys),
-        r#"#ref(label("ergo-equation-1"));"#
-    );
-}
-
 fn custom_element_template(field: ParamSpec) -> TemplateSpec {
     TemplateSpec {
         metadata: TemplateMetadata {

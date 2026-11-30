@@ -11,7 +11,7 @@ use crate::document_session_types::{
 use crate::document_source_builder::SourceBuilder;
 use crate::required_input_fallback::RequiredInputFallbacks;
 use crate::template_spec::{SectionKind, TemplateSpec};
-use crate::typst_source::element_content_hash;
+use crate::typst_source::{bibliography_citation_keys, element_content_hash};
 use crate::typst_source::{
     element_fragment, element_id, element_path, escape_typst_string, format_json_val,
     generate_lib_typst, generate_references_bib, hash_source, label_for_id, push_package_imports,
@@ -19,9 +19,7 @@ use crate::typst_source::{
 };
 
 #[cfg(test)]
-use crate::typst_source::{
-    bibliography_citation_keys, push_rich_text_field, typst_reference_marker,
-};
+use crate::typst_source::push_rich_text_field;
 
 pub(crate) struct GeneratedProjectSources {
     pub(crate) main_source: String,
@@ -81,6 +79,8 @@ fn generate_project_sources_inner(
     let mut appendix_paths = Vec::new();
     let mut in_appendix = false;
 
+    let bibliography_keys = bibliography_citation_keys(&ast.references);
+
     for section in &ast.sections {
         match section {
             DocumentSection::Content(content) => {
@@ -92,7 +92,7 @@ fn generate_project_sources_inner(
                     }
                     let element_id = element_id(element);
                     let file_path = element_path(&element_id);
-                    let content_hash = element_content_hash(element);
+                    let content_hash = element_content_hash(element, &bibliography_keys);
                     element_content_hashes.insert(element_id.clone(), content_hash);
 
                     let fragment = match (cached_fragments, cached_hashes) {
