@@ -6,7 +6,7 @@
 
 - **US1.1 — Create project:** Create a new project from the welcome screen or menubar: choose a display name, save location (defaulting to the system documents folder), optional custom `.ergproj` filename, and a template (`none`, bundled **APA 7** `apa7`, or **UMB APA 7** `umb-apa`). The app materializes a `.ergproj` archive with embedded template spec, Typst package tree, and generated section sources.
 - **US1.2 — Open project:** Open an existing `.ergproj` from the file picker or by path; the archive restores document AST, settings, bibliography, assets, and embedded template files into the backend session and WASM preview.
-- **US1.3 — Recent projects:** Open a recent project from the welcome list, the **Open Recent** dialog (keyboard-navigable), or the file menu; remove entries from the recent list without deleting files.
+- **US1.3 — Recent projects:** Open a recent project from the welcome list or the **Open Recent** dialog (keyboard-navigable), reached from the file menu; remove entries from the welcome list without deleting files.
 - **US1.4 — Welcome entry point:** Start work from a welcome screen with new project, open project, open recent, command palette, and recent-project shortcuts before entering the workspace.
 - **US1.5 — Close project:** Close the active project (saved first when autosave on project close is enabled, otherwise confirmed before unsaved changes are dropped) and return to the welcome screen; backend session and VFS reset for a clean boundary.
 - **US1.6 — Template-driven metadata forms:** Edit template-defined front matter through grouped form fields (authors with affiliation/degree references, bibliography metadata, UMB cover fields, dedication, symbols, abbreviations, abstracts, keywords, etc.) driven by each template’s `editor` manifest and locale messages.
@@ -18,8 +18,8 @@
 
 ## Epic 2: Settings and configuration
 
-- **US2.1 — Global settings:** Configure application theme, UI locale (English / Spanish), default equation input syntax (Typst / LaTeX), default text and math fonts, autosave interval and triggers (focus loss, app close, project close), undo history limit, and optional Zotero translation-server integration for bibliography metadata lookup.
-- **US2.2 — Project settings:** Override per-project paper size, document language, fonts, font size, table stroke width, template variant, template-specific options, and outline inclusion/title overrides without changing global defaults.
+- **US2.1 — Global settings:** Configure application theme, UI locale (English / Spanish), default equation input syntax (Typst / LaTeX), autosave interval and triggers (focus loss, app close, project close), undo history limit, and optional Zotero translation-server integration for bibliography metadata lookup.
+- **US2.2 — Project settings:** Override per-project paper size, document language, fonts, font size, template variant, template-specific options, and outline inclusion/title overrides without changing global defaults.
 - **US2.3 — Keymap settings:** Choose a keymap profile, record and edit bindings (including multi-stroke sequences), view conflicts against the Rust action catalog, and persist overrides in user config.
 - **US2.4 — Configurable undo depth:** Cap in-memory undo/redo steps via global `history_limit` to bound RAM use on long sessions.
 
@@ -27,8 +27,8 @@
 
 - **US3.1 — Tri-column workspace:** Resize three columns—sidebar, editor (metadata form + body), and live preview—with persisted split ratios.
 - **US3.2 — Sidebar panels:** Switch among **Outline** (compiled structure, jump to fields/elements), **Bibliography** (reference CRUD), and **Resources** (figures, tables, diagrams, equations with WASM resource previews).
-- **US3.3 — Editor toolbar:** Insert and convert body elements (paragraph, headings levels 1–6, table, figure, block/inline equation, quote, list, diagram) via toolbar actions routed through the action runtime.
-- **US3.4 — Menubar:** Localized menus for file (project lifecycle, PDF export, bibliography export), insert (subset of body elements), view (command palette, sidebar toggles, zoom), settings, and help placeholders.
+- **US3.3 — Editor toolbar:** Insert body elements (paragraph, headings levels 1–6, table, figure, block/inline equation, quote, list, diagram) and convert paragraphs to headings and back via toolbar actions routed through the action runtime.
+- **US3.4 — Menubar:** Localized menus for file (project lifecycle, PDF export, bibliography export), insert (subset of body elements), view (command palette, find, zoom), settings, and help placeholders.
 - **US3.5 — Command palette:** Search and invoke catalog actions from the welcome screen and workspace with the same routing as menus and shortcuts.
 - **US3.6 — Find and replace:** Open a find bar to search the document AST and ProseMirror body, step matches with highlighting in the editor, replace the current match in any field, and replace every match in the body text.
 - **US3.7 — Keyboard actions:** Use logical-key shortcuts resolved in Rust (`default_keymap.json` + user overrides); actions dispatch through a context tree (app, workspace, editor, body, table cell, dialog, bibliography panel, etc.) with no frontend fallback resolver.
@@ -43,11 +43,11 @@
 - **US4.5 — Tables:** Insert tables; edit cells in ProseMirror; add/remove rows and columns, merge/split cells, and set placement, table width and per-column sizes in a settings panel, alongside the caption, source and note fields.
 - **US4.6 — Figures:** Insert image figures (file pick or paste); configure width, caption, source, and note fields per template `element_overrides`.
 - **US4.7 — Equations:** Edit block and inline equations with Typst or LaTeX **input** syntax; Rust sanitizes and emits Typst math for compile. A syntax toggle is available per field and as a global default.
-- **US4.8 — Quotes:** Insert block and inline quotes with template-defined attribution fields governed by `quote_policy` on the template spec.
-- **US4.9 — Lists:** Insert bullet, numbered, and definition lists with nested item editing.
+- **US4.8 — Quotes:** Insert quotes inline within a paragraph, with an attribution field that is either free text or a bibliography entry.
+- **US4.9 — Lists:** Insert bullet and numbered lists with nested item editing.
 - **US4.10 — Diagrams:** Author Mermaid diagram definitions; the app generates SVG assets, syncs them to the VFS, and shows resource previews.
-- **US4.11 — Element settings:** Open an element settings panel for the focused table, figure, equation, quote, or list via toolbar or shortcut.
-- **US4.12 — Delete confirmation:** Confirm before deleting a focused body element to avoid accidental loss.
+- **US4.11 — Element settings:** Open an element settings panel for the focused table, figure, diagram, equation, or quote via the element's settings button or a shortcut.
+- **US4.12 — Delete confirmation:** Confirm before deleting the focused body element with the Delete Element action (toolbar, context menu, or command palette) to avoid accidental loss.
 - **US4.13 — Input sanitization:** User text in generated Typst is escaped/sanitized so raw Typst markup cannot be injected from standard form fields.
 - **US4.14 — Template field types:** Render template inputs as strings, rich text, content blocks, simple lists, object groups, arrays (authorities, symbols, abbreviations), and equation fields, with labels translated via template locale messages and Paraglide UI strings.
 - **US4.15 — Annexes:** Insert an appendices marker in the body (Insert menu or command palette); everything written after it is placed after the references as the annexes, and level-1 headings after it become annex titles. The marker shows as a non-editable divider that explains this placement; a document holds one marker, so inserting again selects the existing one. Templates without an appendices section keep the content in body order.

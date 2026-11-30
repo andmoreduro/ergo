@@ -6,7 +6,7 @@
 
 - **REQ1.1:** The application shall allow creating a new project from the welcome screen or menubar by collecting a display name, save location (defaulting to the system documents folder), an optional custom `.ergproj` filename, and a template (`none`, bundled APA 7 `apa7`, or UMB APA 7 `umb-apa`). Creation shall materialize a `.ergproj` archive with embedded template spec, Typst package tree, and generated section sources.
 - **REQ1.2:** The application shall open an existing `.ergproj` from the file picker or by path and restore document AST, settings, bibliography, assets, and embedded template files into the backend session and WASM preview.
-- **REQ1.3:** The application shall list recent projects on the welcome screen and in an **Open Recent** dialog (keyboard-navigable) and file menu; the user shall be able to open a recent project or remove an entry without deleting the file on disk.
+- **REQ1.3:** The application shall list recent projects on the welcome screen and in an **Open Recent** dialog (keyboard-navigable) reached from the file menu; the user shall be able to open a recent project and, from the welcome screen, remove an entry without deleting the file on disk.
 - **REQ1.4:** The application shall provide a welcome screen with new project, open project, open recent, command palette, and recent-project shortcuts before entering the workspace.
 - **REQ1.5:** The application shall close the active project (saving first when autosave on project close is enabled, otherwise asking before unsaved changes are dropped), return to the welcome screen, and reset the backend session and VFS.
 - **REQ1.6:** The application shall render template-defined front matter as grouped form fields (authors with affiliation/degree references, bibliography metadata, UMB cover fields, dedication, symbols, abbreviations, abstracts, keywords, and related inputs) driven by each template’s `editor` manifest and locale messages.
@@ -18,8 +18,8 @@
 
 ## Epic 2: Settings and configuration
 
-- **REQ2.1:** The application shall provide global settings for theme, UI locale (English / Spanish), default equation input syntax (Typst / LaTeX), default text and math fonts, autosave interval and triggers (focus loss, app close, project close), undo history limit, and optional Zotero translation-server integration for bibliography metadata lookup.
-- **REQ2.2:** The application shall provide per-project settings that override paper size, document language, fonts, font size, table stroke width, template variant, template-specific options, and outline inclusion/title overrides without changing global defaults.
+- **REQ2.1:** The application shall provide global settings for theme, UI locale (English / Spanish), default equation input syntax (Typst / LaTeX), autosave interval and triggers (focus loss, app close, project close), undo history limit, and optional Zotero translation-server integration for bibliography metadata lookup.
+- **REQ2.2:** The application shall provide per-project settings that override paper size, document language, fonts, font size, template variant, template-specific options, and outline inclusion/title overrides without changing global defaults.
 - **REQ2.3:** The application shall provide keymap settings to choose a profile, record and edit bindings (including multi-stroke sequences), view conflicts against the Rust action catalog, and persist overrides in user config.
 - **REQ2.4:** The application shall cap in-memory undo/redo steps via global `history_limit` to bound RAM use on long sessions.
 
@@ -27,8 +27,8 @@
 
 - **REQ3.1:** The workspace shall present three resizable columns—sidebar, editor (metadata form + body), and live preview—with persisted split ratios.
 - **REQ3.2:** The sidebar shall switch among **Outline** (compiled structure, jump to fields/elements), **Bibliography** (reference CRUD), and **Resources** (figures, tables, diagrams, equations with WASM resource previews).
-- **REQ3.3:** The editor toolbar shall insert and convert body elements (paragraph, headings levels 1–6, table, figure, block/inline equation, quote, list, diagram) via actions routed through the action runtime.
-- **REQ3.4:** The menubar shall provide localized menus for file (project lifecycle, PDF export, bibliography export), insert (subset of body elements), view (command palette, sidebar toggles, zoom), settings, and help placeholders.
+- **REQ3.3:** The editor toolbar shall insert body elements (paragraph, headings levels 1–6, table, figure, block/inline equation, quote, list, diagram) and convert paragraphs to headings and back via actions routed through the action runtime.
+- **REQ3.4:** The menubar shall provide localized menus for file (project lifecycle, PDF export, bibliography export), insert (subset of body elements), view (command palette, find, zoom), settings, and help placeholders.
 - **REQ3.5:** The application shall provide a command palette on the welcome screen and in the workspace to search and invoke catalog actions with the same routing as menus and shortcuts.
 - **REQ3.6:** The application shall provide a find bar to search the document AST and ProseMirror body, step matches with highlighting in the editor, replace the current match in any field, and replace every match in the body text.
 - **REQ3.7:** The application shall resolve logical-key shortcuts in Rust (`default_keymap.json` + user overrides) and dispatch actions through a context tree (app, workspace, editor, body, table cell, dialog, bibliography panel, and related contexts) without a frontend fallback resolver.
@@ -43,11 +43,11 @@
 - **REQ4.5:** The application shall support table insertion, ProseMirror cell editing, add/remove rows and columns, merge/split cells, and a settings panel (placement, table width, per-column sizes) alongside the caption, source and note fields.
 - **REQ4.6:** The application shall support image figures (file pick or paste) with configurable width, caption, source, and note fields per template `element_overrides`.
 - **REQ4.7:** The application shall support block and inline equations with Typst or LaTeX **input** syntax; Rust shall sanitize and emit Typst math for compile. A syntax toggle shall be available per field and as a global default.
-- **REQ4.8:** The application shall support block and inline quotes with template-defined attribution fields governed by `quote_policy` on the template spec.
-- **REQ4.9:** The application shall support bullet, numbered, and definition lists with nested item editing.
+- **REQ4.8:** The application shall support quotes inserted inline within a paragraph, with an attribution field that is either free text or a bibliography entry.
+- **REQ4.9:** The application shall support bullet and numbered lists with nested item editing.
 - **REQ4.10:** The application shall accept Mermaid diagram definitions, generate SVG assets, sync them to the VFS, and show resource previews.
-- **REQ4.11:** The application shall open an element settings panel for the focused table, figure, equation, quote, or list via toolbar or shortcut.
-- **REQ4.12:** The application shall confirm before deleting a focused body element.
+- **REQ4.11:** The application shall open an element settings panel for the focused table, figure, diagram, equation, or quote via the element's settings button or a shortcut.
+- **REQ4.12:** The application shall confirm before deleting the focused body element with the Delete Element action (toolbar, context menu, or command palette).
 - **REQ4.13:** User text in generated Typst shall be escaped or sanitized so raw Typst markup cannot be injected from standard form fields.
 - **REQ4.14:** The application shall render template inputs as strings, rich text, content blocks, simple lists, object groups, arrays (authorities, symbols, abbreviations), and equation fields, with labels translated via template locale messages and Paraglide UI strings.
 - **REQ4.15:** The application shall let the user insert one appendices marker in the body from the Insert menu or the command palette; body content after the marker shall be placed after the references as the annexes, with level-1 headings as annex titles, when the template declares an appendices section, and shall stay in body order otherwise. The marker shall render as a non-editable divider that states this placement, and invoking the insert action with a marker present shall select the existing marker instead of adding another.
