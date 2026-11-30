@@ -21,18 +21,6 @@ fn disable_windows_default_context_menu(webview: tauri::webview::PlatformWebview
     };
 }
 
-/// WebKitGTK keeps the page away from the clipboard unless told otherwise, which
-/// leaves the context menu's Paste with nothing to read. WebView2 asks the user
-/// instead, so Windows needs no counterpart.
-#[cfg(target_os = "linux")]
-fn allow_clipboard_access(webview: tauri::webview::PlatformWebview) {
-    use webkit2gtk::{SettingsExt, WebViewExt};
-
-    if let Some(settings) = WebViewExt::settings(&webview.inner()) {
-        settings.set_javascript_can_access_clipboard(true);
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     use tauri::Manager;
@@ -89,8 +77,6 @@ pub fn run() {
                 apply_window_icons(app, &window);
                 #[cfg(windows)]
                 let _ = window.with_webview(disable_windows_default_context_menu);
-                #[cfg(target_os = "linux")]
-                let _ = window.with_webview(allow_clipboard_access);
             }
 
             Ok(())
@@ -113,6 +99,7 @@ pub fn run() {
             compiler::write_source,
             compiler::patch_source,
             compiler::open_devtools,
+            editing_commands::run_editing_command,
             document_session_commands::sync_document_snapshot,
             document_session_commands::sync_document_event,
             document_session_commands::sync_document_events,
@@ -155,6 +142,7 @@ pub mod archive;
 pub mod compile_events;
 pub mod compiler;
 pub mod document_session_commands;
+pub mod editing_commands;
 pub mod ipc;
 pub mod logging;
 pub mod package_download;

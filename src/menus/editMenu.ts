@@ -1,24 +1,15 @@
 import type { ActionId } from "../bindings/ActionId";
 import type { ContextMenuEntry } from "../components/organisms/ContextMenu/definitions";
-export type ClipboardOperation = "cut" | "copy" | "paste";
 
-export type EditMenuItem =
-    | { kind: "command"; commandId: ActionId }
-    | { kind: "clipboard"; operation: ClipboardOperation };
-
-/** Entries of the edit group of the workspace context menu. */
-export const EDIT_MENU_ITEMS: EditMenuItem[] = [
-    { kind: "command", commandId: "edit::Undo" },
-    { kind: "command", commandId: "edit::Redo" },
-    { kind: "clipboard", operation: "cut" },
-    { kind: "clipboard", operation: "copy" },
-    { kind: "clipboard", operation: "paste" },
-    { kind: "command", commandId: "editor::DeleteElement" },
+/** Actions of the edit group of the workspace context menu, in menu order. */
+export const EDIT_MENU_ACTIONS: ActionId[] = [
+    "edit::Undo",
+    "edit::Redo",
+    "edit::Cut",
+    "edit::Copy",
+    "edit::Paste",
+    "editor::DeleteElement",
 ];
 
 export const editContextMenuEntries = (): ContextMenuEntry[] =>
-    EDIT_MENU_ITEMS.map((item) =>
-        item.kind === "command"
-            ? { type: "command", commandId: item.commandId }
-            : { type: "clipboard", operation: item.operation },
-    );
+    EDIT_MENU_ACTIONS.map((commandId) => ({ type: "command", commandId }));

@@ -24,15 +24,6 @@ import {
 import { MenuItemButton } from "../../atoms/MenuItemButton/MenuItemButton";
 import { MenuSeparator } from "../../atoms/MenuSeparator/MenuSeparator";
 import { MenuPanel } from "../../molecules/MenuPanel/MenuPanel";
-import { runClipboardOperation } from "../../../editor/clipboard/contextMenuClipboard";
-import { showToast } from "../../../editor/notifyBridge";
-import type { ClipboardOperation } from "../../../menus/editMenu";
-
-const CLIPBOARD_LABELS: Record<ClipboardOperation, () => string> = {
-    cut: () => m.menubar_cut(),
-    copy: () => m.menubar_copy(),
-    paste: () => m.menubar_paste(),
-};
 
 type OpenMenuState = {
     x: number;
@@ -192,13 +183,6 @@ export const ContextMenuProvider = ({
             await runCommand(entry.commandId);
             return;
         }
-        if (entry.type === "clipboard") {
-            const done = await runClipboardOperation(entry.operation);
-            if (!done && entry.operation === "paste") {
-                showToast(m.clipboard_paste_unavailable(), "error");
-            }
-            return;
-        }
         if (entry.type === "inspect") {
             try {
                 await TauriApi.openDevTools();
@@ -216,8 +200,8 @@ export const ContextMenuProvider = ({
                 createPortal(
                     <MenuPanel
                         ref={menuRef}
-                        // The menu acts on the field the user was in (clipboard
-                        // operations need its selection), so pressing an entry
+                        // The menu acts on the field the user was in (cut, copy
+                        // and paste run on its selection), so pressing an entry
                         // must not move focus out of it.
                         onMouseDown={(event) => event.preventDefault()}
                         style={{
@@ -241,19 +225,6 @@ export const ContextMenuProvider = ({
                                         onClick={() => void handleSelect(entry)}
                                     >
                                         {m.context_menu_inspect()}
-                                    </MenuItemButton>
-                                );
-                            }
-
-                            if (entry.type === "clipboard") {
-                                return (
-                                    <MenuItemButton
-                                        key={entry.operation}
-                                        variant="dropdown"
-                                        role="menuitem"
-                                        onClick={() => void handleSelect(entry)}
-                                    >
-                                        {CLIPBOARD_LABELS[entry.operation]()}
                                     </MenuItemButton>
                                 );
                             }

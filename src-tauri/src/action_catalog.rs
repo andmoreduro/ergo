@@ -84,6 +84,30 @@ pub fn action_catalog() -> Vec<ActionDescriptor> {
             true,
         ),
         descriptor(
+            ActionId::EditCut,
+            "action_edit_cut",
+            "edit",
+            "app",
+            true,
+            false,
+        ),
+        descriptor(
+            ActionId::EditCopy,
+            "action_edit_copy",
+            "edit",
+            "app",
+            true,
+            false,
+        ),
+        descriptor(
+            ActionId::EditPaste,
+            "action_edit_paste",
+            "edit",
+            "app",
+            true,
+            false,
+        ),
+        descriptor(
             ActionId::EditorDeleteElement,
             "action_editor_delete_element",
             "editor",
@@ -562,9 +586,13 @@ pub fn action_catalog() -> Vec<ActionDescriptor> {
 /// command to pick and run; these only make sense as the key they are bound to
 /// (moving between table cells, Tab, the body arrow keys), need a value the
 /// palette cannot supply (a zoom percentage), act on the dialog the palette
-/// would close, or repeat another entry (`InsertBlockEquation` is what
-/// `InsertEquation` already does).
+/// would close, act on the selection of the focused field, which the palette
+/// takes the focus from (cut, copy, paste), or repeat another entry
+/// (`InsertBlockEquation` is what `InsertEquation` already does).
 const NOT_IN_PALETTE: &[ActionId] = &[
+    ActionId::EditCut,
+    ActionId::EditCopy,
+    ActionId::EditPaste,
     ActionId::EditorTab,
     ActionId::EditorEnterTable,
     ActionId::EditorMoveTableCellLeft,

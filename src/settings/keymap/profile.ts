@@ -56,6 +56,7 @@ const NAMED_KEY_LABELS: Record<string, string> = {
     escape: "Esc",
     backspace: "Backspace",
     delete: "Del",
+    insert: "Ins",
     space: "Space",
 };
 

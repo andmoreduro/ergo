@@ -509,6 +509,9 @@
   "action_workspace_export_png_description": "Export the compiled preview as PNG.",
   "action_edit_undo_description": "Undo the last document change.",
   "action_edit_redo_description": "Redo the last undone change.",
+  "action_edit_cut_description": "Cut the selection of the focused field to the clipboard.",
+  "action_edit_copy_description": "Copy the selection of the focused field to the clipboard.",
+  "action_edit_paste_description": "Paste the clipboard into the focused field.",
   "action_editor_delete_element_description": "Remove the selected document element.",
   "action_editor_insert_paragraph_description": "Insert a paragraph block.",
   "action_editor_insert_heading_description": "Insert a heading block.",
@@ -583,6 +586,5 @@
   "about_version": "Version {version}",
   "about_open_repository": "Open the repository in the browser",
   "about_close": "Close",
-  "clipboard_paste_unavailable": "The system did not allow reading the clipboard. Use Ctrl+V to paste.",
   "editor_reference_missing": "The target of this reference no longer exists. The document shows “??” in its place."
 }

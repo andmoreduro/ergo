@@ -931,6 +931,7 @@ const AppShellContent = () => {
                 canRedo,
                 undo,
                 redo,
+                runEditingCommand: TauriApi.runEditingCommand,
             }),
             ...settingsCommands({
                 setSettingsPanel,

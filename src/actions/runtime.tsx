@@ -25,6 +25,7 @@ import {
     shortcutChordModifiers,
 } from "../editor/shortcutKeyFromKeyboardEvent";
 import {
+    isClipboardShortcut,
     isElementSettingsShortcut,
     isFindNavShortcut,
     isFindShortcut,
@@ -326,6 +327,13 @@ export const ActionRuntimeProvider = ({ children }: { children: ReactNode }) => 
                 preventedBySelf = true;
             }
             if (isZoomShortcut(event, markKey)) {
+                event.preventDefault();
+                preventedBySelf = true;
+            }
+            // Cut, copy and paste are catalog actions: their handler asks the
+            // WebView to run the command, so its own default for the chord
+            // would run it a second time.
+            if (isClipboardShortcut(event, markKey)) {
                 event.preventDefault();
                 preventedBySelf = true;
             }

@@ -46,7 +46,12 @@ typst-assets = { version = "0.15.1", features = ["fonts"] }
 typst-ide = "0.15.1"
 include_dir = "0.7.4"
 
-# The app sets one WebKitGTK setting itself (clipboard access for the context
-# menu's Paste). Same crate and version the webview layer already uses.
+# The app asks the webview to run its own editing commands (cut, copy, paste):
+# WebKitGTK has a call for it, WebView2 takes it through the DevTools protocol.
+# Same crates and versions the webview layer already uses.
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = "2.0"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.38"
+windows-core = "0.61"

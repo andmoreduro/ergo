@@ -33,6 +33,7 @@ fn export_typescript_bindings() {
     ergo_lib::preview_sync_types::PreviewElementPositionsResult::export_all(&config).unwrap();
     ergo_lib::preview_sync_types::PreviewJumpResult::export_all(&config).unwrap();
     ergo_lib::template_spec::TemplateSpec::export_all(&config).unwrap();
+    ergo_lib::editing_commands::EditingCommand::export_all(&config).unwrap();
     ergo_lib::zotero::ZoteroStatus::export_all(&config).unwrap();
     ergo_lib::zotero::BibliographyLookupOutcome::export_all(&config).unwrap();
     ergo_lib::perf_commands::PerfHarnessReport::export_all(&config).unwrap();

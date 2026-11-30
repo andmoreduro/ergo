@@ -88,6 +88,36 @@
       "sequence": [{ "key": "y", "modifiers": ["Control"] }]
     },
     {
+      "action_id": "edit::Cut",
+      "context": "app",
+      "sequence": [{ "key": "x", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "edit::Cut",
+      "context": "app",
+      "sequence": [{ "key": "delete", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "edit::Copy",
+      "context": "app",
+      "sequence": [{ "key": "c", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "edit::Copy",
+      "context": "app",
+      "sequence": [{ "key": "insert", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "edit::Paste",
+      "context": "app",
+      "sequence": [{ "key": "v", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "edit::Paste",
+      "context": "app",
+      "sequence": [{ "key": "insert", "modifiers": ["Shift"] }]
+    },
+    {
       "action_id": "editor::OpenElementSettings",
       "context": "element || inlineElement",
       "sequence": [{ "key": ",", "modifiers": ["Control"] }]

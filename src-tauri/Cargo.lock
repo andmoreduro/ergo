@@ -1296,6 +1296,8 @@ dependencies = [
  "typst-ide",
  "uuid",
  "webkit2gtk",
+ "webview2-com",
+ "windows-core 0.61.2",
  "zip",
 ]
 

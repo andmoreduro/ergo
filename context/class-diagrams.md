@@ -202,6 +202,12 @@ classDiagram
         +String context
         +KeyStroke[] sequence
     }
+    class EditingCommand {
+        <<enumeration>>
+        cut
+        copy
+        paste
+    }
     KeymapSettings "1" *-- "0..*" KeyBinding
     ActionInvocation --> ActionId
     KeyBinding --> ActionId
@@ -285,5 +291,6 @@ classDiagram
 - `PreviewPageFile.path` is a logical page id (`page-N`) for preview rendering, not a VFS SVG artifact.
 - `PreviewSyncState` is runtime-only WASM state tied to the last successful non-stale compile.
 - `SourceMapEntry` byte ranges are half-open: `byte_start` inclusive, `byte_end` exclusive.
+- `EditingCommand` names an editing command of the webview. It is the argument of `run_editing_command`, sent by the handlers of `edit::Cut`, `edit::Copy` and `edit::Paste`.
 - `BibliographyLookupOutcome` is a `kind`-tagged union; `found.biblatex` holds one BibLaTeX entry exported by Zotero, and `ambiguous` lists the matching library items as `LookupCandidate`s, whose `key` is the Zotero item key sent back to export the chosen one. `ZoteroStatus` comes from one cheap read of the local API.
 - Module ownership and dependency direction: `package-diagrams.md`. Preview and sync flows: `sequence-diagrams.md` §1 and §7; bibliography lookup: §8.

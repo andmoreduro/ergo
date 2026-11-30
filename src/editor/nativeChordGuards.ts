@@ -69,6 +69,31 @@ export const isZoomShortcut = (event: KeyboardEvent, markKey: string): boolean =
         event.code === "NumpadAdd" ||
         event.code === "NumpadSubtract");
 
+/**
+ * Ctrl/Cmd+X/C/V and their older forms (Shift+Delete, Ctrl+Insert,
+ * Shift+Insert) — the WebView's own cut, copy and paste. They are catalog
+ * actions (`edit::Cut`, `edit::Copy`, `edit::Paste`) whose handler asks the
+ * WebView for that very command, so the native default must not run it too.
+ */
+export const isClipboardShortcut = (
+    event: KeyboardEvent,
+    markKey: string,
+): boolean => {
+    if (event.altKey) {
+        return false;
+    }
+    if (hasPrimaryModifier(event)) {
+        return (
+            !event.shiftKey &&
+            (markKey === "x" ||
+                markKey === "c" ||
+                markKey === "v" ||
+                markKey === "insert")
+        );
+    }
+    return event.shiftKey && (markKey === "insert" || markKey === "delete");
+};
+
 /** Alt+Arrow — caret-word navigation the table grid owns while editing a cell. */
 export const isTableCellNavShortcut = (
     event: KeyboardEvent,

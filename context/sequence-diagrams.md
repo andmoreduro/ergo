@@ -58,6 +58,7 @@ sequenceDiagram
 - Image paste follows `TemplateSpec.typst.resources.pasted_image.behavior` (`figure` inserts a figure with `asset_id` set).
 - Asset paths use the same `assets/{name}` collision rules as `import_resource_file`.
 - Paste is handled in the body editor only; nested table-cell editors keep native text paste until a dedicated handler exists.
+- The `paste` event is the same whether it comes from the shortcut or from the context menu: both dispatch `edit::Paste`, whose handler has the webview run its own paste (§6).
 
 ## 2. Archive Save And Autosave
 
@@ -149,7 +150,9 @@ sequenceDiagram
 
 Mouse commands use `dispatchAction` with the same action IDs. Keymap persistence: bundled defaults under app resources; user profiles and overrides in `%APPDATA%/Ergo/keymap.json` (or XDG equivalent). Document undo/redo uses AST history (`edit::Undo`, `edit::Redo`), not ProseMirror history. Resolution is deferred via microtask so synchronous ProseMirror handlers run first.
 
-Effective bindings are the bundled keymap merged with the active profile's overrides by binding identity (action + context + payload): alternatives sharing an identity all stay live, an override replaces the whole identity, an empty override unbinds it. The command palette asks `list_action_availability` with the context snapshot captured when it opened, lists only actions whose default context holds there (with the shortcut effective in that context), and dispatches with that context as the handler-walk start. Actions that only make sense as the key they are bound to (cell navigation, Tab, the body arrow keys), that need a value the palette cannot supply, or that repeat another entry are never listed. The keymap panel records in place (`data-ergo-key-capture` makes the runtime, dialog and focus trap ignore the keys), validates the candidate keymap and refuses conflicting shortcuts.
+Cut, copy and paste are catalog actions (`edit::Cut`, `edit::Copy`, `edit::Paste`) bound in the keymap like any other, so a shortcut and a context-menu entry take one path. Their handler calls `run_editing_command`, which has the webview run its own editing command on the selection of the focused field: WebKitGTK through `execute_editing_command`, WebView2 through a DevTools-protocol key event that names no key and carries the command. The webview reads and writes the system clipboard itself and fires the `cut` / `copy` / `paste` DOM events the editors handle, so the page holds no clipboard permission. The runtime suppresses the webview's own default for the bundled clipboard chords, so the command runs once.
+
+Effective bindings are the bundled keymap merged with the active profile's overrides by binding identity (action + context + payload): alternatives sharing an identity all stay live, an override replaces the whole identity, an empty override unbinds it. The command palette asks `list_action_availability` with the context snapshot captured when it opened, lists only actions whose default context holds there (with the shortcut effective in that context), and dispatches with that context as the handler-walk start. Actions that only make sense as the key they are bound to (cell navigation, Tab, the body arrow keys), that need a value the palette cannot supply, that act on the selection of the focused field, which the palette takes the focus from (cut, copy, paste), or that repeat another entry are never listed. The keymap panel records in place (`data-ergo-key-capture` makes the runtime, dialog and focus trap ignore the keys), validates the candidate keymap and refuses conflicting shortcuts.
 
 ### Block edit mode and focus
 

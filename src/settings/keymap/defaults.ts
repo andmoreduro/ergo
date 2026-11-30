@@ -149,6 +149,12 @@ export const DEFAULT_KEYMAP: KeymapProfile = {
             "workspace || editor || body",
         ),
         defaultBinding("edit::Redo", "Ctrl+Y", "project", "body"),
+        defaultBinding("edit::Cut", "Ctrl+X", "global", "app"),
+        defaultBinding("edit::Cut", "Shift+Delete", "global", "app"),
+        defaultBinding("edit::Copy", "Ctrl+C", "global", "app"),
+        defaultBinding("edit::Copy", "Ctrl+Insert", "global", "app"),
+        defaultBinding("edit::Paste", "Ctrl+V", "global", "app"),
+        defaultBinding("edit::Paste", "Shift+Insert", "global", "app"),
         defaultBinding(
             "editor::InsertParagraph",
             "Ctrl+Alt+P",

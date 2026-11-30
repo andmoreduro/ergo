@@ -65,6 +65,12 @@ pub enum ActionId {
     EditUndo,
     #[serde(rename = "edit::Redo")]
     EditRedo,
+    #[serde(rename = "edit::Cut")]
+    EditCut,
+    #[serde(rename = "edit::Copy")]
+    EditCopy,
+    #[serde(rename = "edit::Paste")]
+    EditPaste,
     #[serde(rename = "editor::DeleteElement")]
     EditorDeleteElement,
     #[serde(rename = "editor::InsertParagraph")]
@@ -200,6 +206,9 @@ impl ActionId {
             ActionId::WorkspaceExportPng => "workspace::ExportPng",
             ActionId::EditUndo => "edit::Undo",
             ActionId::EditRedo => "edit::Redo",
+            ActionId::EditCut => "edit::Cut",
+            ActionId::EditCopy => "edit::Copy",
+            ActionId::EditPaste => "edit::Paste",
             ActionId::EditorDeleteElement => "editor::DeleteElement",
             ActionId::EditorInsertParagraph => "editor::InsertParagraph",
             ActionId::EditorInsertHeading => "editor::InsertHeading",
@@ -285,6 +294,9 @@ impl FromStr for ActionId {
             "workspace::ExportPng" => Ok(ActionId::WorkspaceExportPng),
             "edit::Undo" => Ok(ActionId::EditUndo),
             "edit::Redo" => Ok(ActionId::EditRedo),
+            "edit::Cut" => Ok(ActionId::EditCut),
+            "edit::Copy" => Ok(ActionId::EditCopy),
+            "edit::Paste" => Ok(ActionId::EditPaste),
             "editor::DeleteElement" => Ok(ActionId::EditorDeleteElement),
             "editor::InsertParagraph" => Ok(ActionId::EditorInsertParagraph),
             "editor::InsertHeading" => Ok(ActionId::EditorInsertHeading),
@@ -377,6 +389,7 @@ pub fn normalize_key_name(key: &str) -> String {
         "ArrowLeft" | "Left" => "arrowleft".to_string(),
         "ArrowRight" | "Right" => "arrowright".to_string(),
         "Del" | "Delete" => "delete".to_string(),
+        "Ins" | "Insert" => "insert".to_string(),
         "Return" | "Enter" => "enter".to_string(),
         "Backspace" => "backspace".to_string(),
         "Tab" => "tab".to_string(),

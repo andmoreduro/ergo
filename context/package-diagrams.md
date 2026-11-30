@@ -68,4 +68,5 @@ flowchart TB
 - `document_session*` owns AST snapshot/event orchestration, incremental fragment cache checks, project source layout assembly, and VFS writes.
 - `archive` packs the backend VFS and asks `ergo-core` for template and document dependency package files; `compiler` commands handle font loading, source writes, and `write_bytes_to_path`.
 - `actions*` owns catalog, context expressions, keymap validation, and per-window sequence state.
+- `editing_commands` is the only module that asks the webview to run an editing command of its own (cut, copy, paste); it holds the per-platform call and the `run_editing_command` IPC command. On the frontend, `editor/nativeChordGuards` names the chords whose webview default the action runtime suppresses before resolution.
 - IPC DTO crates export via `ts-rs` into `src/bindings/`; frontend must not hand-maintain binding mirrors or consume generated files from crate-local paths.

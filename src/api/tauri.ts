@@ -19,6 +19,7 @@ import type { ProjectSettings } from "../bindings/ProjectSettings";
 import type { ReferenceEntry } from "../bindings/ReferenceEntry";
 import type { DocumentEvent } from "../bindings/DocumentEvent";
 import type { DocumentSessionStatus } from "../bindings/DocumentSessionStatus";
+import type { EditingCommand } from "../bindings/EditingCommand";
 import type { ZoteroStatus } from "../bindings/ZoteroStatus";
 import type { BibliographyLookupOutcome } from "../bindings/BibliographyLookupOutcome";
 import type { PerfHarnessConfig } from "../bindings/PerfHarnessConfig";
@@ -154,6 +155,15 @@ export const TauriApi = {
     /** Opens an http(s) address in the system browser. */
     async openExternalUrl(url: string): Promise<void> {
         return openUrl(url);
+    },
+
+    /**
+     * Has the webview run one of its own editing commands (cut, copy, paste) on
+     * the selection of the focused field. The webview reads and writes the
+     * system clipboard itself and fires the matching DOM event.
+     */
+    async runEditingCommand(command: EditingCommand): Promise<void> {
+        return invoke("run_editing_command", { command });
     },
 
     /** Whether the Zotero application on this computer serves its library right now. */
