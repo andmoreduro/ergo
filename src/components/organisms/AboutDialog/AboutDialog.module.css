@@ -1,0 +1,41 @@
+.about {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+    text-align: center;
+}
+
+.logo {
+    width: calc(var(--size-avatar) * 2);
+    height: calc(var(--size-avatar) * 2);
+}
+
+.identity {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.name {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-medium);
+}
+
+.version,
+.tagline,
+.repository {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.tagline {
+    font-style: italic;
+}
+
+.repository {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+}

@@ -81,6 +81,9 @@ import { themeCommands } from "./commands/themeCommands";
 import { editCommands } from "./commands/editCommands";
 import { settingsCommands } from "./commands/settingsCommands";
 import { helpCommands } from "./commands/helpCommands";
+import { AboutDialog } from "./components/organisms/AboutDialog/AboutDialog";
+import { DOCUMENTATION_URL } from "./appInfo";
+import { findContentElement } from "./state/ast/convertElement";
 import { bibliographyCommands } from "./commands/bibliographyCommands";
 import { findCommands } from "./commands/findCommands";
 import type { FindBarHandle } from "./components/organisms/FindBar/FindBar";
@@ -227,6 +230,7 @@ const AppShellContent = () => {
     const findBarRef = useRef<FindBarHandle>(null);
     const previewRef = useRef<PreviewHandle>(null);
     const [isOpenRecentDialogOpen, setOpenRecentDialogOpen] = useState(false);
+    const [isAboutOpen, setAboutOpen] = useState(false);
     const [commandQuery, setCommandQuery] = useState("");
     const [systemFonts, setSystemFonts] = useState<string[]>([]);
     const dispatchAction = useActionDispatcher();
@@ -867,13 +871,25 @@ const AppShellContent = () => {
     }
     const inlineInsertAvailable = inlineInsertAvailableRef.current;
 
+    const focusedElementKind = useDocumentAstSelector((ast) =>
+        focusedElementId
+            ? (findContentElement(ast, focusedElementId)?.element.type ?? null)
+            : null,
+    );
+
     const commandContext = useMemo<CommandContext>(
         () => ({
             hasActiveProject,
             focusedElementId,
+            focusedElementKind,
             inlineInsertAvailable,
         }),
-        [focusedElementId, hasActiveProject, inlineInsertAvailable],
+        [
+            focusedElementId,
+            focusedElementKind,
+            hasActiveProject,
+            inlineInsertAvailable,
+        ],
     );
 
     const handleCloseProject = useCallback(async () => {
@@ -920,7 +936,14 @@ const AppShellContent = () => {
                 setSettingsPanel,
                 setCommandPaletteOpen: setCommandPaletteOpenViaContext,
             }),
-            ...helpCommands(),
+            ...helpCommands({
+                openDocumentation: () => {
+                    void TauriApi.openExternalUrl(DOCUMENTATION_URL).catch(
+                        () => undefined,
+                    );
+                },
+                openAbout: () => setAboutOpen(true),
+            }),
             ...bibliographyCommands({ exportBibliography }),
             ...findCommands({
                 openFindBar: () => findBarRef.current?.open(),
@@ -1092,6 +1115,11 @@ const AppShellContent = () => {
                         onChooseLocation={chooseNewProjectLocation}
                         onCreate={createNewProject}
                     />
+                )}
+                {isAboutOpen && (
+                    <ActionContextProvider id="about-dialog" contexts={["dialog"]}>
+                        <AboutDialog onClose={() => setAboutOpen(false)} />
+                    </ActionContextProvider>
                 )}
                 {isOpenRecentDialogOpen && (
                     <ActionContextProvider

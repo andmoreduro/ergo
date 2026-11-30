@@ -121,12 +121,8 @@ pub enum ActionId {
     EditorConvertToParagraph,
     #[serde(rename = "editor::ConvertToHeading")]
     EditorConvertToHeading,
-    #[serde(rename = "editor::ConvertToTable")]
-    EditorConvertToTable,
     #[serde(rename = "editor::ConvertToEquation")]
     EditorConvertToEquation,
-    #[serde(rename = "editor::ConvertToFigure")]
-    EditorConvertToFigure,
     #[serde(rename = "editor::FocusField")]
     EditorFocusField,
     #[serde(rename = "editor::OpenElementSettings")]
@@ -232,9 +228,7 @@ impl ActionId {
             ActionId::EditorSplitTableCell => "editor::SplitTableCell",
             ActionId::EditorConvertToParagraph => "editor::ConvertToParagraph",
             ActionId::EditorConvertToHeading => "editor::ConvertToHeading",
-            ActionId::EditorConvertToTable => "editor::ConvertToTable",
             ActionId::EditorConvertToEquation => "editor::ConvertToEquation",
-            ActionId::EditorConvertToFigure => "editor::ConvertToFigure",
             ActionId::EditorFocusField => "editor::FocusField",
             ActionId::EditorOpenElementSettings => "editor::OpenElementSettings",
             ActionId::EditorMoveTableCellLeft => "editor::MoveTableCellLeft",
@@ -319,9 +313,7 @@ impl FromStr for ActionId {
             "editor::SplitTableCell" => Ok(ActionId::EditorSplitTableCell),
             "editor::ConvertToParagraph" => Ok(ActionId::EditorConvertToParagraph),
             "editor::ConvertToHeading" => Ok(ActionId::EditorConvertToHeading),
-            "editor::ConvertToTable" => Ok(ActionId::EditorConvertToTable),
             "editor::ConvertToEquation" => Ok(ActionId::EditorConvertToEquation),
-            "editor::ConvertToFigure" => Ok(ActionId::EditorConvertToFigure),
             "editor::FocusField" => Ok(ActionId::EditorFocusField),
             "editor::OpenElementSettings" => Ok(ActionId::EditorOpenElementSettings),
             "editor::MoveTableCellLeft" => Ok(ActionId::EditorMoveTableCellLeft),

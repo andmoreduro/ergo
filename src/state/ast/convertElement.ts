@@ -23,6 +23,28 @@ export type ConvertibleElementKind =
     | "List"
     | "Enumeration";
 
+/**
+ * Kinds whose content is text a conversion carries over. A table, a figure or a
+ * diagram is left alone: converting one would discard its cells or its image.
+ */
+const TEXT_BLOCK_KINDS: ReadonlySet<string> = new Set([
+    "Paragraph",
+    "Heading",
+    "Equation",
+    "Quote",
+    "List",
+    "Enumeration",
+]);
+
+/** Whether the element of kind `sourceKind` can become a `targetKind`. */
+export const canConvertElement = (
+    sourceKind: string | null | undefined,
+    targetKind: ConvertibleElementKind,
+): boolean =>
+    typeof sourceKind === "string" &&
+    TEXT_BLOCK_KINDS.has(sourceKind) &&
+    sourceKind !== targetKind;
+
 const richTextFromElement = (element: DocumentElement): RichText[] => {
     if (element.type === "Paragraph" || element.type === "Heading") {
         return element.content;

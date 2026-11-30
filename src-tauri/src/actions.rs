@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 const KEY_SEQUENCE_TIMEOUT_MS: u32 = 900;
 
 pub use crate::action_catalog::action_catalog;
+use crate::action_catalog::offered_in_palette;
 pub use crate::context_glossary::context_glossary;
 pub use crate::action_keymap::validate_keymap;
 pub use crate::action_types::{
@@ -128,9 +129,10 @@ pub fn resolve_key_event_with_settings(
     }
 }
 
-/// For every catalog action: does its default context hold in `context_snapshot`,
-/// and which effective binding (most specific matching context) would fire it
-/// there. Actions that never take a keybinding still report availability.
+/// For every catalog action: is it offered in `context_snapshot` (its default
+/// context holds and the palette lists it at all), and which effective binding
+/// (most specific matching context) would fire it there. Actions that never take
+/// a keybinding still report availability.
 pub fn action_availability_with_settings(
     settings: &KeymapSettings,
     context_snapshot: &ActionContextSnapshot,
@@ -141,9 +143,10 @@ pub fn action_availability_with_settings(
     action_catalog()
         .into_iter()
         .map(|descriptor| {
-            let available = parse_context_expression(&descriptor.default_context)
-                .map(|expression| expression.evaluate(&active_context))
-                .unwrap_or(false);
+            let available = offered_in_palette(&descriptor.id)
+                && parse_context_expression(&descriptor.default_context)
+                    .map(|expression| expression.evaluate(&active_context))
+                    .unwrap_or(false);
             let shortcut = bindings
                 .iter()
                 .filter(|binding| binding.action_id == descriptor.id && !binding.sequence.is_empty())
@@ -780,5 +783,35 @@ mod tests {
         );
         let save = welcome_only.iter().find(|entry| entry.id == ActionId::WorkspaceSaveProject).unwrap();
         assert!(!save.available, "save needs a workspace");
+    }
+
+    /// An action bound to a key in a context is not thereby a palette command:
+    /// the ones that only make sense as that key stay out of the list even where
+    /// their context holds, while their shortcut keeps resolving.
+    #[test]
+    fn keyboard_only_actions_are_not_offered_where_their_context_holds() {
+        let settings = bundled_keymap();
+        let body = snapshot(
+            "body",
+            vec![
+                node("app", None, &["app"], &[]),
+                node("workspace", Some("app"), &["workspace"], &[]),
+                node("editor", Some("workspace"), &["editor"], &[]),
+                node("body", Some("editor"), &["body"], &[]),
+            ],
+        );
+        let availability = action_availability_with_settings(&settings, &body);
+        let by_id: std::collections::HashMap<_, _> =
+            availability.into_iter().map(|entry| (entry.id, entry)).collect();
+
+        let move_cell = &by_id[&ActionId::EditorMoveTableCellLeft];
+        assert!(!move_cell.available, "moving between cells is a key, not a command");
+        assert!(move_cell.shortcut.is_some(), "its binding still applies in the body");
+
+        assert!(by_id[&ActionId::EditorInsertEquation].available);
+        assert!(
+            !by_id[&ActionId::EditorInsertBlockEquation].available,
+            "the duplicate of the equation insert is listed once"
+        );
     }
 }

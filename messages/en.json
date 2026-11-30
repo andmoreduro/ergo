@@ -572,5 +572,16 @@
   "settings_keymap_conflict_with": "{keys} is already used by {action} in {context}.",
   "settings_keymap_replace": "Replace",
   "settings_keymap_save_failed": "The keymap could not be saved.",
-  "settings_keymap_alternatives_note": "Several shortcuts trigger this action; recording a new one replaces them all."
+  "settings_keymap_alternatives_note": "Several shortcuts trigger this action; recording a new one replaces them all.",
+  "action_editor_convert_to_paragraph": "Convert to paragraph",
+  "action_editor_convert_to_paragraph_description": "Convert the current text block into a paragraph.",
+  "action_editor_convert_to_heading": "Convert to heading",
+  "action_editor_convert_to_heading_description": "Convert the current text block into a heading.",
+  "action_editor_convert_to_equation": "Convert to equation",
+  "action_editor_convert_to_equation_description": "Convert the current text block into a block equation.",
+  "about_app_name": "Érgo",
+  "about_version": "Version {version}",
+  "about_open_repository": "Open the repository in the browser",
+  "about_close": "Close",
+  "clipboard_paste_unavailable": "The system did not allow reading the clipboard. Use Ctrl+V to paste."
 }

@@ -572,5 +572,16 @@
   "settings_keymap_conflict_with": "{keys} ya lo usa {action} en {context}.",
   "settings_keymap_replace": "Reemplazar",
   "settings_keymap_save_failed": "No se pudo guardar el mapa de teclas.",
-  "settings_keymap_alternatives_note": "Varios atajos activan esta acción; grabar uno nuevo los reemplaza todos."
+  "settings_keymap_alternatives_note": "Varios atajos activan esta acción; grabar uno nuevo los reemplaza todos.",
+  "action_editor_convert_to_paragraph": "Convertir en párrafo",
+  "action_editor_convert_to_paragraph_description": "Convertir el bloque de texto actual en un párrafo.",
+  "action_editor_convert_to_heading": "Convertir en encabezado",
+  "action_editor_convert_to_heading_description": "Convertir el bloque de texto actual en un encabezado.",
+  "action_editor_convert_to_equation": "Convertir en ecuación",
+  "action_editor_convert_to_equation_description": "Convertir el bloque de texto actual en una ecuación en bloque.",
+  "about_app_name": "Érgo",
+  "about_version": "Versión {version}",
+  "about_open_repository": "Abrir el repositorio en el navegador",
+  "about_close": "Cerrar",
+  "clipboard_paste_unavailable": "El sistema no permitió leer el portapapeles. Usa Ctrl+V para pegar."
 }

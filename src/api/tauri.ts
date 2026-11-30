@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { documentDir as tauriDocumentDir } from "@tauri-apps/api/path";
 import type { DocumentAST } from "../bindings/DocumentAST";
 import type { GlobalSettings } from "../bindings/GlobalSettings";
@@ -142,6 +144,16 @@ export const TauriApi = {
 
     async saveGlobalSettings(settings: GlobalSettings): Promise<void> {
         return invoke("save_global_settings", { settings });
+    },
+
+    /** Version of the running application, from its bundle metadata. */
+    async getAppVersion(): Promise<string> {
+        return getVersion();
+    },
+
+    /** Opens an http(s) address in the system browser. */
+    async openExternalUrl(url: string): Promise<void> {
+        return openUrl(url);
     },
 
     /** Whether the Zotero application on this computer serves its library right now. */

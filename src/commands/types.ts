@@ -8,6 +8,8 @@ export type CommandScope = "global" | "project" | "editor";
 export interface CommandContext {
     hasActiveProject: boolean;
     focusedElementId: string | null;
+    /** Kind of the focused body element (`Paragraph`, `Table`, …), if any. */
+    focusedElementKind: string | null;
     /**
      * Whether an inline atom (inline equation, citation) has somewhere to go: a
      * text caret in the body or in a table cell. While a surface that takes DOM

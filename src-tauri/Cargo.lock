@@ -1295,6 +1295,7 @@ dependencies = [
  "typst-assets",
  "typst-ide",
  "uuid",
+ "webkit2gtk",
  "zip",
 ]
 

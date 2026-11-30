@@ -228,6 +228,30 @@ pub fn action_catalog() -> Vec<ActionDescriptor> {
             true,
         ),
         descriptor(
+            ActionId::EditorConvertToParagraph,
+            "action_editor_convert_to_paragraph",
+            "editor",
+            "editor && !input",
+            true,
+            true,
+        ),
+        descriptor(
+            ActionId::EditorConvertToHeading,
+            "action_editor_convert_to_heading",
+            "editor",
+            "editor && !input",
+            true,
+            true,
+        ),
+        descriptor(
+            ActionId::EditorConvertToEquation,
+            "action_editor_convert_to_equation",
+            "editor",
+            "editor && !input",
+            true,
+            true,
+        ),
+        descriptor(
             ActionId::EditorAddAuthor,
             "action_editor_add_author",
             "editor",
@@ -532,6 +556,32 @@ pub fn action_catalog() -> Vec<ActionDescriptor> {
             false,
         ),
     ]
+}
+
+/// Catalog actions the command palette does not list. A palette entry is a
+/// command to pick and run; these only make sense as the key they are bound to
+/// (moving between table cells, Tab, the body arrow keys), need a value the
+/// palette cannot supply (a zoom percentage), act on the dialog the palette
+/// would close, or repeat another entry (`InsertBlockEquation` is what
+/// `InsertEquation` already does).
+const NOT_IN_PALETTE: &[ActionId] = &[
+    ActionId::EditorTab,
+    ActionId::EditorEnterTable,
+    ActionId::EditorMoveTableCellLeft,
+    ActionId::EditorMoveTableCellRight,
+    ActionId::EditorMoveTableCellUp,
+    ActionId::EditorMoveTableCellDown,
+    ActionId::EditorBodyNavigateLeft,
+    ActionId::EditorBodyNavigateRight,
+    ActionId::EditorBodyNavigateUp,
+    ActionId::EditorBodyNavigateDown,
+    ActionId::EditorInsertBlockEquation,
+    ActionId::ViewSetZoomPercent,
+    ActionId::SettingsClose,
+];
+
+pub fn offered_in_palette(id: &ActionId) -> bool {
+    !NOT_IN_PALETTE.contains(id)
 }
 
 fn descriptor(

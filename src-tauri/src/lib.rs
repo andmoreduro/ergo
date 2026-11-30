@@ -21,6 +21,18 @@ fn disable_windows_default_context_menu(webview: tauri::webview::PlatformWebview
     };
 }
 
+/// WebKitGTK keeps the page away from the clipboard unless told otherwise, which
+/// leaves the context menu's Paste with nothing to read. WebView2 asks the user
+/// instead, so Windows needs no counterpart.
+#[cfg(target_os = "linux")]
+fn allow_clipboard_access(webview: tauri::webview::PlatformWebview) {
+    use webkit2gtk::{SettingsExt, WebViewExt};
+
+    if let Some(settings) = WebViewExt::settings(&webview.inner()) {
+        settings.set_javascript_can_access_clipboard(true);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     use tauri::Manager;
@@ -77,6 +89,8 @@ pub fn run() {
                 apply_window_icons(app, &window);
                 #[cfg(windows)]
                 let _ = window.with_webview(disable_windows_default_context_menu);
+                #[cfg(target_os = "linux")]
+                let _ = window.with_webview(allow_clipboard_access);
             }
 
             Ok(())

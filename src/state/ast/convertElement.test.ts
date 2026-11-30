@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertElement } from "./convertElement";
+import { canConvertElement, convertElement } from "./convertElement";
 import { createRichText } from "./defaults";
 
 describe("convertElement", () => {
@@ -126,5 +126,20 @@ describe("convertElement", () => {
             attribution_reference_id: null,
             content: [createRichText("Body text")],
         });
+    });
+    // A conversion carries text over; a block that holds something else (cells,
+    // an image, a drawing) would lose it, so it is not convertible.
+    it.each([
+        ["Paragraph", "Heading", true],
+        ["Heading", "Paragraph", true],
+        ["Equation", "Paragraph", true],
+        ["List", "Paragraph", true],
+        ["Paragraph", "Paragraph", false],
+        ["Table", "Paragraph", false],
+        ["Figure", "Heading", false],
+        ["Diagram", "Equation", false],
+        [null, "Paragraph", false],
+    ] as const)("canConvertElement(%s, %s) is %s", (source, target, expected) => {
+        expect(canConvertElement(source, target)).toBe(expected);
     });
 });

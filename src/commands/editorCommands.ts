@@ -1,4 +1,6 @@
 import type { ActionId, Command, CommandContext } from "./types";
+import { CONVERT_TO_KIND } from "../editor/convertToHandlers";
+import { canConvertElement } from "../state/ast/convertElement";
 import { projectInputElementId } from "../editor/fieldIds";
 import { m } from "../paraglide/messages.js";
 
@@ -40,6 +42,19 @@ export interface EditorCommandDeps {
 const inlineAtomHasTarget = (context: CommandContext): boolean =>
     context.focusedElementId !== projectInputElementId &&
     context.inlineInsertAvailable;
+
+const convertCommand = (
+    id: keyof typeof CONVERT_TO_KIND,
+    label: string,
+    deps: EditorCommandDeps,
+): Command => ({
+    id,
+    label,
+    scope: "editor",
+    isEnabled: (context) =>
+        canConvertElement(context.focusedElementKind, CONVERT_TO_KIND[id]),
+    run: () => deps.runInEditor(id),
+});
 
 export const editorCommands = (deps: EditorCommandDeps): Command[] => [
     {
@@ -126,6 +141,21 @@ export const editorCommands = (deps: EditorCommandDeps): Command[] => [
             context.focusedElementId !== projectInputElementId,
         run: () => deps.runInEditor("editor::DeleteElement"),
     },
+    convertCommand(
+        "editor::ConvertToParagraph",
+        m.action_editor_convert_to_paragraph(),
+        deps,
+    ),
+    convertCommand(
+        "editor::ConvertToHeading",
+        m.action_editor_convert_to_heading(),
+        deps,
+    ),
+    convertCommand(
+        "editor::ConvertToEquation",
+        m.action_editor_convert_to_equation(),
+        deps,
+    ),
     {
         id: "editor::InsertReference",
         label: m.menubar_insert_reference(),

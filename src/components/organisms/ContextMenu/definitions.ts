@@ -1,12 +1,15 @@
 import type { ActionId } from "../../../bindings/ActionId";
-import { editContextMenuEntries } from "../../../menus/editMenu";
+import {
+    editContextMenuEntries,
+    type ClipboardOperation,
+} from "../../../menus/editMenu";
 
 export type ContextMenuSurface = "app" | "workspace";
 
 export type ContextMenuEntry =
     | { type: "separator" }
     | { type: "command"; commandId: ActionId }
-    | { type: "placeholder"; label: string }
+    | { type: "clipboard"; operation: ClipboardOperation }
     | { type: "inspect"; debugOnly: true };
 
 const WORKSPACE_MENU: ContextMenuEntry[] = [
