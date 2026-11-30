@@ -2,7 +2,7 @@
 import type { EquationSyntax } from "./EquationSyntax";
 import type { WorkspaceColumnWidths } from "./WorkspaceColumnWidths";
 
-export type GlobalSettings = { default_font: string | null, default_font_size: number | null, theme_mode: string | null, locale: string | null, recent_projects: Array<string>, history_limit: number | null, autosave_enabled: boolean | null, autosave_interval_ms: number | null, autosave_on_window_blur: boolean | null, autosave_on_app_close: boolean | null, autosave_on_project_close: boolean | null, 
+export type GlobalSettings = { theme_mode: string | null, locale: string | null, recent_projects: Array<string>, history_limit: number | null, autosave_enabled: boolean | null, autosave_interval_ms: number | null, autosave_on_window_blur: boolean | null, autosave_on_app_close: boolean | null, autosave_on_project_close: boolean | null, 
 /**
  * Syntax applied to newly inserted equations.
  */

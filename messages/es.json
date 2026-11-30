@@ -443,7 +443,6 @@
   "settings_autosave_on_window_blur": "Guardar cuando la app pierde el foco",
   "settings_autosave_on_app_close": "Guardar antes de cerrar la app",
   "settings_autosave_on_project_close": "Guardar antes de cerrar el proyecto",
-  "settings_default_font": "Fuente predeterminada",
   "settings_paper_size": "Tamaño de papel",
   "settings_project_language": "Idioma del documento",
   "settings_text_font": "Fuente de texto",

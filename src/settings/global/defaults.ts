@@ -9,8 +9,6 @@ export type ThemeMode = "system" | "light" | "dark";
  * that this copy matches it field for field.
  */
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
-    default_font: null,
-    default_font_size: null,
     theme_mode: "system",
     locale: "en",
     recent_projects: [],

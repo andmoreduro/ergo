@@ -29,9 +29,16 @@ const KEYMAP_SETTINGS_FILE_NAME: &str = "keymap.json";
 /// Bundled keymap bindings. Global-settings defaults are embedded in
 /// `ergo_core::settings` instead of read from the resource directory.
 const DEFAULT_KEYMAP_SETTINGS_RESOURCE: &str = "defaults/default_keymap.json";
-/// Keys older versions wrote into `settings.json` before the keymap moved to its
-/// own file; dropped on read so the strict schema still accepts those files.
-const LEGACY_GLOBAL_SETTINGS_KEYS: &[&str] = &["keymap_profile", "keymap_overrides"];
+/// Keys older versions wrote into `settings.json`: the keymap before it moved to
+/// its own file, and font preferences that nothing read (fonts belong to the
+/// template and the project settings). Dropped on read so the strict schema still
+/// accepts those files.
+const LEGACY_GLOBAL_SETTINGS_KEYS: &[&str] = &[
+    "keymap_profile",
+    "keymap_overrides",
+    "default_font",
+    "default_font_size",
+];
 const APP_CONFIG_DIR_NAME: &str = "Ergo";
 
 fn app_config_file_path_from_config_dir(config_dir: &Path, file_name: &str) -> PathBuf {
@@ -354,7 +361,9 @@ mod tests {
   "recent_projects": ["paper.ergproj"],
   "history_limit": 42,
   "keymap_profile": "ShouldNotFailParsing",
-  "keymap_overrides": []
+  "keymap_overrides": [],
+  "default_font": null,
+  "default_font_size": null
 }"#,
         )
         .unwrap();

@@ -443,7 +443,6 @@
   "settings_autosave_on_window_blur": "Save when app loses focus",
   "settings_autosave_on_app_close": "Save before app closes",
   "settings_autosave_on_project_close": "Save before project closes",
-  "settings_default_font": "Default Font",
   "settings_paper_size": "Paper Size",
   "settings_project_language": "Document Language",
   "settings_text_font": "Text Font",

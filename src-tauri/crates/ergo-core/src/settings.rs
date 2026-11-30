@@ -36,8 +36,6 @@ pub struct WorkspaceColumnWidths {
 #[serde(deny_unknown_fields)]
 #[ts(export)]
 pub struct GlobalSettings {
-    pub default_font: Option<String>,
-    pub default_font_size: Option<f32>,
     #[serde(default)]
     pub theme_mode: Option<String>,
     #[serde(default)]
@@ -127,13 +125,11 @@ impl Default for GlobalSettings {
 impl GlobalSettings {
     /// Fills every unset preference from the shipped defaults, so callers can rely
     /// on a value being present for settings that have one. Preferences that are
-    /// meaningfully absent (no default font, no custom server URL, no saved
-    /// workspace layout) stay `None`.
+    /// meaningfully absent (no custom server URL, no saved workspace layout)
+    /// stay `None`.
     pub fn with_defaults(self) -> Self {
         let defaults = shipped_global_settings();
         Self {
-            default_font: self.default_font.or_else(|| defaults.default_font.clone()),
-            default_font_size: self.default_font_size.or(defaults.default_font_size),
             theme_mode: self.theme_mode.or_else(|| defaults.theme_mode.clone()),
             locale: self.locale.or_else(|| defaults.locale.clone()),
             recent_projects: self.recent_projects,
@@ -337,12 +333,7 @@ mod tests {
 
     /// Preferences that are meaningfully absent by default; every other setting
     /// must have a value in the shipped defaults file.
-    const NULLABLE_BY_DESIGN: &[&str] = &[
-        "default_font",
-        "default_font_size",
-        "zotero_translation_server_url",
-        "workspace_columns",
-    ];
+    const NULLABLE_BY_DESIGN: &[&str] = &["zotero_translation_server_url", "workspace_columns"];
 
     #[test]
     fn shipped_defaults_cover_every_setting() {
@@ -370,7 +361,7 @@ mod tests {
         assert_eq!(filled.history_limit, Some(7));
         assert_eq!(filled.locale, GlobalSettings::default().locale);
         assert_eq!(filled.autosave_enabled, Some(true));
-        assert_eq!(filled.default_font, None);
+        assert_eq!(filled.zotero_translation_server_url, None);
         assert_eq!(filled.workspace_columns, None);
     }
 

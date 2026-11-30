@@ -151,19 +151,6 @@ export const GlobalSettingsPanel = () => {
                         }
                     />
                 </FormField>
-                <FormField label={m.settings_default_font()}>
-                    <TextInput
-                        aria-label={m.settings_default_font()}
-                        fullWidth
-                        value={settings.default_font ?? ""}
-                        onChange={(event) =>
-                            onChange({
-                                ...settings,
-                                default_font: event.target.value.trim() || null,
-                            })
-                        }
-                    />
-                </FormField>
             </div>
         </section>
         <section className={styles.settingsGroup}>
