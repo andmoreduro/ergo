@@ -36,6 +36,7 @@ import { setActiveTableCellCoords } from "../table/tableStructureBridge";
 import { tableCellBoundaryPlugin } from "../table/tableCellBoundary";
 import { findPlugin } from "../../find/prosemirrorFindPlugin";
 import { textMarkStatePlugin } from "../textMarkStatePlugin";
+import { referenceTargetsPlugin } from "../referenceTargets";
 import { tableSchema } from "../table/tableSchema";
 import { subDocToTable, tableToSubDoc, type TableElement } from "../table/tableSubBridge";
 import {
@@ -117,6 +118,7 @@ const childPlugins = () => [
     tableCellBoundaryPlugin(),
     findPlugin(),
     textMarkStatePlugin(),
+    referenceTargetsPlugin(),
 ];
 
 export const createTableBlockNodeView = (

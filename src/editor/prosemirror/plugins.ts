@@ -26,6 +26,7 @@ import {
 } from "./blockSelectionGuard";
 import { blockFocusInvariantPlugin } from "./blockFocusInvariant";
 import { findPlugin } from "../find/prosemirrorFindPlugin";
+import { referenceTargetsPlugin } from "./referenceTargets";
 import { textMarkStatePlugin } from "./textMarkStatePlugin";
 import { activeBlockPlugin } from "./activeBlockPlugin";
 
@@ -227,4 +228,5 @@ export const bodyPlugins = () => [
     findPlugin(),
     textMarkStatePlugin(),
     activeBlockPlugin(),
+    referenceTargetsPlugin(),
 ];

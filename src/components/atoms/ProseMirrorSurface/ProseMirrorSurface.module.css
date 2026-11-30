@@ -208,6 +208,12 @@
     cursor: default;
 }
 
+/* The target is gone: the document prints `??` here. */
+.bodyPaper :global(.ergo-ref-chip--missing) {
+    color: var(--color-danger);
+    text-decoration: line-through;
+}
+
 .bodyPaper :global(.ergo-inline-equation-chip),
 .bodyPaper :global(.ergo-inline-quote-chip) {
     display: inline;

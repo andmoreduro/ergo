@@ -583,5 +583,6 @@
   "about_version": "Version {version}",
   "about_open_repository": "Open the repository in the browser",
   "about_close": "Close",
-  "clipboard_paste_unavailable": "The system did not allow reading the clipboard. Use Ctrl+V to paste."
+  "clipboard_paste_unavailable": "The system did not allow reading the clipboard. Use Ctrl+V to paste.",
+  "editor_reference_missing": "The target of this reference no longer exists. The document shows “??” in its place."
 }

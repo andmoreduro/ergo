@@ -583,5 +583,6 @@
   "about_version": "Versión {version}",
   "about_open_repository": "Abrir el repositorio en el navegador",
   "about_close": "Cerrar",
-  "clipboard_paste_unavailable": "El sistema no permitió leer el portapapeles. Usa Ctrl+V para pegar."
+  "clipboard_paste_unavailable": "El sistema no permitió leer el portapapeles. Usa Ctrl+V para pegar.",
+  "editor_reference_missing": "El destino de esta referencia ya no existe. En el documento aparece como «??»."
 }

@@ -82,6 +82,7 @@ import {
     type InlineInsertTarget,
 } from "../../../editor/prosemirror/bodyInsert";
 import { shouldInsertQuoteAsBlock } from "../../../editor/quote/quotePolicy";
+import { useReferenceTargetsSync } from "../../../editor/prosemirror/referenceTargets";
 import { subscribeActiveTableCellSession } from "../../../editor/prosemirror/table/tableStructureBridge";
 import {
     getActiveTextMarksSnapshot,
@@ -167,6 +168,7 @@ const EditorComponent = ({
     const [referenceDialogOpen, setReferenceDialogOpen] = useState(false);
     // Where the picked citation goes, resolved before the dialog takes DOM focus.
     const referenceTargetRef = useRef<InlineInsertTarget | null>(null);
+    useReferenceTargetsSync();
 
     const applyReferenceInsert = useCallback(
         (pick: { referenceId: string; label: string }) => {

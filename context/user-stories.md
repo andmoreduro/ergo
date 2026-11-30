@@ -39,7 +39,7 @@
 - **US4.1 — ProseMirror body:** Edit section body content in a structured rich-text surface with undo/redo, clipboard integration, and element-level operations.
 - **US4.2 — Paragraph flow:** Press Enter in body text to split/create paragraphs; Backspace at block start merges with the previous block per template rules.
 - **US4.3 — Headings:** Insert and toggle heading levels 1–6 from toolbar or shortcuts; template Typst rules control numbering and outline inclusion.
-- **US4.4 — Inline embeds:** Insert inline equations and citation references inside rich-text fields; chips use distinct styling so embeds are visible in the form.
+- **US4.4 — Inline embeds:** Insert inline equations and citation references inside rich-text fields; chips use distinct styling so embeds are visible in the form, and a citation chip whose target is no longer in the document is marked in the editor.
 - **US4.5 — Tables:** Insert tables; edit cells in ProseMirror; add/remove rows and columns, merge/split cells, and set placement, table width and per-column sizes in a settings panel, alongside the caption, source and note fields.
 - **US4.6 — Figures:** Insert image figures (file pick or paste); configure width, caption, source, and note fields per template `element_overrides`.
 - **US4.7 — Equations:** Edit block and inline equations with Typst or LaTeX **input** syntax; Rust sanitizes and emits Typst math for compile. A syntax toggle is available per field and as a global default. An inline equation goes to a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the insert action does nothing.
