@@ -46,8 +46,6 @@ type DraftPhase = "lookup" | "manual";
 
 type LookupChoice = {
     candidates: LookupCandidate[];
-    session: string;
-    url: string;
 };
 
 type LookupState = {
@@ -62,7 +60,7 @@ type ReferenceDraft = {
     id: string;
     mode: "create" | "edit";
     form: ReferenceFormValue;
-    /** `lookup` is the identifier-first step of a new entry; `manual` is the form. */
+    /** `lookup` is the search-first step of a new entry; `manual` is the form. */
     phase: DraftPhase;
     lookup: LookupState;
 };
@@ -83,10 +81,10 @@ const lookupFailureMessage = (outcome: LookupFailure): string => {
     switch (outcome.kind) {
         case "disabled":
             return m.bibliography_lookup_disabled();
-        case "server_unavailable":
-            return m.bibliography_lookup_server_unavailable();
-        case "not_an_identifier":
-            return m.bibliography_lookup_not_an_identifier();
+        case "zotero_not_running":
+            return m.bibliography_lookup_zotero_not_running();
+        case "zotero_access_disabled":
+            return m.bibliography_lookup_zotero_access_disabled();
         case "not_found":
             return m.bibliography_lookup_not_found();
         case "failed":
@@ -108,10 +106,11 @@ const errorMessage = (error: unknown): string => {
 export const SidebarBibliographyPanel = memo(
     ({
         references,
-        zoteroTranslationServerEnabled = false,
+        zoteroEnabled = false,
     }: {
         references: ReferenceEntry[];
-        zoteroTranslationServerEnabled?: boolean;
+        /** Offers the search of the Zotero library next to the manual form. */
+        zoteroEnabled?: boolean;
     }) => {
         const { dispatch } = useDocumentActions();
         const astStore = useDocumentAstStore();
@@ -175,7 +174,7 @@ export const SidebarBibliographyPanel = memo(
                 id: createId(),
                 mode: "create",
                 form: emptyReferenceFormValue(),
-                phase: zoteroTranslationServerEnabled ? "lookup" : "manual",
+                phase: zoteroEnabled ? "lookup" : "manual",
                 lookup: idleLookup(),
             });
         };
@@ -222,11 +221,7 @@ export const SidebarBibliographyPanel = memo(
                 updateLookup({
                     loading: false,
                     error: null,
-                    choice: {
-                        candidates: outcome.candidates,
-                        session: outcome.session,
-                        url: outcome.url,
-                    },
+                    choice: { candidates: outcome.candidates },
                 });
                 return;
             }
@@ -307,12 +302,7 @@ export const SidebarBibliographyPanel = memo(
                 return;
             }
             void runLookupRequest(() =>
-                TauriApi.selectBibliographyLookupCandidate(
-                    choice.url,
-                    choice.session,
-                    candidate.key,
-                    candidate.title,
-                ),
+                TauriApi.selectBibliographyLookupCandidate(candidate.key),
             );
         };
 
@@ -378,7 +368,7 @@ export const SidebarBibliographyPanel = memo(
             : [];
 
         const isLookupPhase =
-            zoteroTranslationServerEnabled &&
+            zoteroEnabled &&
             draft?.mode === "create" &&
             draft.phase === "lookup";
         const lookup = draft?.lookup ?? idleLookup();
@@ -527,7 +517,7 @@ export const SidebarBibliographyPanel = memo(
                             </>
                         ) : (
                             <>
-                                {zoteroTranslationServerEnabled ? (
+                                {zoteroEnabled ? (
                                     <>
                                         <div className={styles.referenceLookupRow}>
                                             {lookupQueryInput}

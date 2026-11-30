@@ -211,41 +211,34 @@ sequenceDiagram
     actor User
     participant Settings as Settings Dialog
     participant API as Tauri API
-    participant Docker as Docker CLI
-    participant Server as Zotero translation server
+    participant Zotero as Zotero desktop app (local API)
     participant Sidebar as Bibliography Sidebar
-    User->>Settings: enable lookup (optional server URL)
+    User->>Settings: turn on the Zotero search
     Settings->>API: save_global_settings
-    API->>API: write settings.json
-    alt no custom URL
-        API->>Docker: ensure ergo-zotero-translation-server
-    end
-    API-->>Settings: GlobalSettingsSaveReport
-    Settings->>API: get_translation_server_status (polled)
-    API->>Server: HTTP probe
-    API-->>Settings: TranslationServerStatus
-    User->>Sidebar: identifier or URL
+    Settings->>API: get_zotero_status (polled while the option is on)
+    API->>Zotero: GET items/top?limit=1
+    API-->>Settings: ZoteroStatus
+    User->>Sidebar: title, author, year or DOI
     Sidebar->>API: lookup_bibliography_metadata
-    API->>Server: POST /search or /web
+    API->>Zotero: GET items/top?q=…&qmode=…
     alt one item
-        API->>Server: POST /export?format=biblatex
+        API->>Zotero: GET items?itemKey=…&format=biblatex
         API-->>Sidebar: Found(biblatex)
         Sidebar->>Sidebar: parse, unescape, fill or merge form
-    else several items (HTTP 300)
-        API-->>Sidebar: Ambiguous(candidates, session, url)
+    else several items
+        API-->>Sidebar: Ambiguous(candidates)
         User->>Sidebar: pick candidate
-        Sidebar->>API: select_bibliography_lookup_candidate
-        API->>Server: POST /web (session + chosen item)
-        API->>Server: POST /export?format=biblatex
+        Sidebar->>API: select_bibliography_lookup_candidate(key)
+        API->>Zotero: GET items?itemKey=…&format=biblatex
         API-->>Sidebar: Found(biblatex)
-    else disabled, unreachable, not an identifier, not found, failed
+    else disabled, Zotero closed, access off, not found, failed
         API-->>Sidebar: outcome kind
         Sidebar->>User: specific message
     end
 ```
 
-- The effective server is resolved from global settings in one place: `zotero_translation_server_url` when set, otherwise the managed container at `127.0.0.1:1969`. A custom URL means Érgo manages no container.
-- Identifiers (DOI, ISBN, PMID, arXiv ID) go to `/search`; `http(s)://` queries go to `/web`. The first item of the translate step is exported as BibLaTeX.
-- Lookup, candidate selection, status, and settings save run on the async runtime's blocking pool so Docker and HTTP never block the main thread; app start schedules the container check the same way.
-- Settings saves always persist the file; a container failure is reported in `GlobalSettingsSaveReport.translation_server_error` and shown as a toast. Any save while the setting is enabled and the container is not running retries the start.
-- In the sidebar, a new entry starts with the identifier step and replaces the empty draft; the same lookup row inside the manual form (create or edit) merges the result over the draft — the lookup's entry type, authors, and provided fields win, other fields and the reference id are kept. LaTeX escapes are decoded and Zotero's `file` field dropped only on this lookup path.
+- The lookup searches the library of the Zotero application running on the same computer, through its local API at `127.0.0.1:23119`. Érgo only reads: nothing is added to the library, and an identifier or a page that is not in it is added in Zotero first.
+- Zotero answers only while it is open, and with `403` until its option to communicate with other applications is on; a refused connection, a `403` and any other status map to `not_running`, `access_disabled` and `unsupported` in `ZoteroStatus`, and to the matching lookup outcomes.
+- The search runs on titles, creators and years first and on every field (where a DOI is) when that finds nothing. Notes, attachments and annotations are left out. One match is exported as BibLaTeX at once; several come back as candidates labelled with creators, year and title.
+- Lookup, candidate selection and status run on the async runtime's blocking pool so HTTP never blocks the main thread.
+- In the sidebar, a new entry starts with the search step and replaces the empty draft; the same lookup row inside the manual form (create or edit) merges the result over the draft — the lookup's entry type, authors, and provided fields win, other fields and the reference id are kept. LaTeX escapes are decoded and Zotero's `file` field dropped only on this lookup path.

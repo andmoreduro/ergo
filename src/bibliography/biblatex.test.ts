@@ -123,7 +123,7 @@ describe("bibliography BibLaTeX form mapping", () => {
         expect(reference.biblatex).toContain("@misc{ref-2,");
     });
 
-    it("maps legacy BibTeX field names from translation-server export", () => {
+    it("maps legacy BibTeX field names from a Zotero export", () => {
         const article = formValueFromLookupBiblatex(`@article{smith2020,
   author = {Smith, Jane},
   title = {Example Paper},

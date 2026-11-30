@@ -57,13 +57,10 @@ pub struct GlobalSettings {
     /// Syntax applied to newly inserted equations.
     #[serde(default)]
     pub default_equation_syntax: Option<EquationSyntax>,
-    /// Runs the Zotero translation server in a fixed-name Docker container on localhost.
+    /// Offers a search of the Zotero desktop application's library when a
+    /// bibliography entry is added or edited. Zotero has to be open on this computer.
     #[serde(default)]
-    pub zotero_translation_server_enabled: Option<bool>,
-    /// Base URL of a translation server the user runs themselves. When set, lookups
-    /// target it and Érgo manages no Docker container.
-    #[serde(default)]
-    pub zotero_translation_server_url: Option<String>,
+    pub zotero_enabled: Option<bool>,
     /// Scale factor applied to preview page rasterization while the user is typing.
     /// Full resolution (1.0) is used after an idle window.
     #[serde(default)]
@@ -146,12 +143,7 @@ impl GlobalSettings {
             default_equation_syntax: self
                 .default_equation_syntax
                 .or(defaults.default_equation_syntax),
-            zotero_translation_server_enabled: self
-                .zotero_translation_server_enabled
-                .or(defaults.zotero_translation_server_enabled),
-            zotero_translation_server_url: self
-                .zotero_translation_server_url
-                .or_else(|| defaults.zotero_translation_server_url.clone()),
+            zotero_enabled: self.zotero_enabled.or(defaults.zotero_enabled),
             preview_draft_render_factor: self
                 .preview_draft_render_factor
                 .or(defaults.preview_draft_render_factor),
@@ -333,7 +325,7 @@ mod tests {
 
     /// Preferences that are meaningfully absent by default; every other setting
     /// must have a value in the shipped defaults file.
-    const NULLABLE_BY_DESIGN: &[&str] = &["zotero_translation_server_url", "workspace_columns"];
+    const NULLABLE_BY_DESIGN: &[&str] = &["workspace_columns"];
 
     #[test]
     fn shipped_defaults_cover_every_setting() {
@@ -361,7 +353,6 @@ mod tests {
         assert_eq!(filled.history_limit, Some(7));
         assert_eq!(filled.locale, GlobalSettings::default().locale);
         assert_eq!(filled.autosave_enabled, Some(true));
-        assert_eq!(filled.zotero_translation_server_url, None);
         assert_eq!(filled.workspace_columns, None);
     }
 

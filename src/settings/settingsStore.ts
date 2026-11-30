@@ -36,9 +36,6 @@ export const useSettingsStore = () => {
     const [settingsLoaded, setSettingsLoaded] = useState(false);
     const initialGlobalSettingsRef = useRef(true);
     const initialKeymapSettingsRef = useRef(true);
-    // Last translation-server failure already shown, so a save that fails the
-    // same way again (every settings write retries the container) stays quiet.
-    const shownTranslationServerErrorRef = useRef<string | null>(null);
     const [keymapConflicts, setKeymapConflicts] = useState<unknown[]>([]);
 
     useEffect(() => {
@@ -107,25 +104,7 @@ export const useSettingsStore = () => {
             return;
         }
 
-        void TauriApi.saveGlobalSettings(globalSettings)
-            .then((report) => {
-                const error = report.translation_server_error;
-                if (!error) {
-                    shownTranslationServerErrorRef.current = null;
-                    return;
-                }
-                if (error === shownTranslationServerErrorRef.current) {
-                    return;
-                }
-                shownTranslationServerErrorRef.current = error;
-                showToast(
-                    m.settings_zotero_translation_server_start_failed_toast({
-                        message: error,
-                    }),
-                    "error",
-                );
-            })
-            .catch(() => undefined);
+        void TauriApi.saveGlobalSettings(globalSettings).catch(() => undefined);
     }, [globalSettings, settingsLoaded]);
 
     useEffect(() => {

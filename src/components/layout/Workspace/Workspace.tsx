@@ -54,8 +54,7 @@ export const Workspace = ({
     const { events, sessionId, ackDocumentEvents, eventsVersion, bootstrapFiles } =
         useDocumentSync();
     const preview = usePreviewSettings();
-    const zoteroTranslationServerEnabled =
-        useGlobalSettings().zotero_translation_server_enabled ?? false;
+    const zoteroEnabled = useGlobalSettings().zotero_enabled ?? false;
     const compiler = useCompiler(
         state,
         events,
@@ -172,9 +171,7 @@ export const Workspace = ({
                                 compiler.mainPreviewPaintedRevision
                             }
                             previewScrollRef={previewScrollRef}
-                            zoteroTranslationServerEnabled={
-                                zoteroTranslationServerEnabled
-                            }
+                            zoteroEnabled={zoteroEnabled}
                             previewRasterizationDebounceMs={
                                 preview.rasterizationDebounceMs
                             }

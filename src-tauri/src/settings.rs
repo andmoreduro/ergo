@@ -1,28 +1,16 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use parking_lot::Mutex;
-use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
-use ts_rs::TS;
 
 use ergo_core::core_errors::ErgoError;
 
 use ergo_core::settings::{normalize_keymap_settings, GlobalSettings, KeymapSettings};
 use crate::template_spec::{load_bundled_template, resolve_template_variant, TemplateSpec};
-use crate::translation_server::{self, TranslationServerConfig, TranslationServerStatus};
 
 /// Serializes global settings saves so concurrent async commands cannot interleave
-/// the file write with the container sync.
+/// their writes to the file.
 static GLOBAL_SETTINGS_SAVE_LOCK: Mutex<()> = Mutex::new(());
-
-/// Result of `save_global_settings`. The settings file is always written; a failure
-/// to reconcile the Zotero translation-server container is reported here instead of
-/// failing the save, so the user's preference stands and the UI can surface it.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct GlobalSettingsSaveReport {
-    pub translation_server_error: Option<String>,
-}
 
 const GLOBAL_SETTINGS_FILE_NAME: &str = "settings.json";
 const KEYMAP_SETTINGS_FILE_NAME: &str = "keymap.json";
@@ -30,14 +18,17 @@ const KEYMAP_SETTINGS_FILE_NAME: &str = "keymap.json";
 /// `ergo_core::settings` instead of read from the resource directory.
 const DEFAULT_KEYMAP_SETTINGS_RESOURCE: &str = "defaults/default_keymap.json";
 /// Keys older versions wrote into `settings.json`: the keymap before it moved to
-/// its own file, and font preferences that nothing read (fonts belong to the
-/// template and the project settings). Dropped on read so the strict schema still
-/// accepts those files.
+/// its own file, font preferences that nothing read (fonts belong to the template
+/// and the project settings), and the Zotero translation server that ran in a
+/// Docker container before lookups went to the Zotero application itself. Dropped
+/// on read so the strict schema still accepts those files.
 const LEGACY_GLOBAL_SETTINGS_KEYS: &[&str] = &[
     "keymap_profile",
     "keymap_overrides",
     "default_font",
     "default_font_size",
+    "zotero_translation_server_enabled",
+    "zotero_translation_server_url",
 ];
 const APP_CONFIG_DIR_NAME: &str = "Ergo";
 
@@ -177,70 +168,24 @@ pub fn load_global_settings(app: AppHandle) -> Result<GlobalSettings, ErgoError>
 fn save_global_settings_blocking(
     app: &AppHandle,
     settings: GlobalSettings,
-) -> Result<GlobalSettingsSaveReport, ErgoError> {
+) -> Result<(), ErgoError> {
     let _guard = GLOBAL_SETTINGS_SAVE_LOCK.lock();
-
-    let path = global_settings_path(app)?;
-    let previous = load_global_settings_from_path(&path).unwrap_or_default();
-
-    save_global_settings_to_path(&path, &settings)?;
-
-    let translation_server_error = translation_server::sync(
-        &TranslationServerConfig::from_settings(&previous),
-        &TranslationServerConfig::from_settings(&settings),
-    )
-    .err()
-    .map(|error| error.to_string());
-
-    Ok(GlobalSettingsSaveReport {
-        translation_server_error,
-    })
+    save_global_settings_to_path(&global_settings_path(app)?, &settings)
 }
 
-/// Writes the settings file, then reconciles the managed translation-server
-/// container off the main thread (Docker may pull an image).
 #[tauri::command]
 pub async fn save_global_settings(
     app: AppHandle,
     settings: GlobalSettings,
-) -> Result<GlobalSettingsSaveReport, ErgoError> {
-    tauri::async_runtime::spawn_blocking(move || save_global_settings_blocking(&app, settings))
-        .await
-        .map_err(translation_server::blocking_task_error)?
+) -> Result<(), ErgoError> {
+    crate::ipc::blocking(move || save_global_settings_blocking(&app, settings)).await
 }
 
-pub fn load_translation_server_config(
-    app: &AppHandle,
-) -> Result<TranslationServerConfig, ErgoError> {
-    let settings = load_global_settings(app.clone())?;
-    Ok(TranslationServerConfig::from_settings(&settings))
-}
-
-#[tauri::command]
-pub async fn get_translation_server_status(
-    app: AppHandle,
-) -> Result<TranslationServerStatus, ErgoError> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let config = load_translation_server_config(&app)?;
-        Ok(translation_server::status(&config))
-    })
-    .await
-    .map_err(translation_server::blocking_task_error)?
-}
-
-/// Starts the managed container at app start when the preference asks for it.
-/// Callers run this off the main thread; a failure is left for the next settings
-/// save to report.
-pub fn ensure_translation_server_if_enabled(app: &AppHandle) {
-    let Ok(config) = load_translation_server_config(app) else {
-        return;
-    };
-
-    if !config.wants_managed_container() {
-        return;
-    }
-
-    let _ = translation_server::ensure_running();
+/// Whether the search of the Zotero library is turned on in the saved settings.
+pub fn zotero_enabled(app: &AppHandle) -> Result<bool, ErgoError> {
+    Ok(load_global_settings(app.clone())?
+        .zotero_enabled
+        .unwrap_or(false))
 }
 
 #[tauri::command]
@@ -363,7 +308,9 @@ mod tests {
   "keymap_profile": "ShouldNotFailParsing",
   "keymap_overrides": [],
   "default_font": null,
-  "default_font_size": null
+  "default_font_size": null,
+  "zotero_translation_server_enabled": true,
+  "zotero_translation_server_url": "http://localhost:1969"
 }"#,
         )
         .unwrap();

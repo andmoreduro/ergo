@@ -27,7 +27,7 @@ vi.mock("../../../api/tauri", () => ({
         loadKeymapSettings: vi.fn().mockResolvedValue({}),
         saveGlobalSettings: vi
             .fn()
-            .mockResolvedValue({ translation_server_error: null }),
+            .mockResolvedValue(undefined),
         saveKeymapSettings: vi.fn().mockResolvedValue(undefined),
         validateKeymapSettings: vi
             .fn()

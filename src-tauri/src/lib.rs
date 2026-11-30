@@ -79,11 +79,6 @@ pub fn run() {
                 let _ = window.with_webview(disable_windows_default_context_menu);
             }
 
-            // Off the main thread: starting the container may pull a Docker image.
-            let handle = app.handle().clone();
-            tauri::async_runtime::spawn_blocking(move || {
-                settings::ensure_translation_server_if_enabled(&handle);
-            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -115,9 +110,9 @@ pub fn run() {
             document_session_commands::write_generated_asset,
             settings::load_global_settings,
             settings::save_global_settings,
-            settings::get_translation_server_status,
-            translation_server::lookup_bibliography_metadata,
-            translation_server::select_bibliography_lookup_candidate,
+            zotero::get_zotero_status,
+            zotero::lookup_bibliography_metadata,
+            zotero::select_bibliography_lookup_candidate,
             settings::load_keymap_settings,
             settings::save_keymap_settings,
             settings::get_template_spec,
@@ -151,7 +146,7 @@ pub mod logging;
 pub mod package_download;
 pub mod perf_commands;
 pub mod settings;
-pub mod translation_server;
+pub mod zotero;
 #[cfg(test)]
 pub use ergo_core::test_fixtures;
 pub use ergo_core::{

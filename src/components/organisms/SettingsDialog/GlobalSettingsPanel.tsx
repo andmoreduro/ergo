@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { TauriApi } from "../../../api/tauri";
 import type { EquationSyntax } from "../../../bindings/EquationSyntax";
-import type { TranslationServerStatus } from "../../../bindings/TranslationServerStatus";
+import type { ZoteroStatus } from "../../../bindings/ZoteroStatus";
 import { m } from "../../../paraglide/messages.js";
 import {
     useGlobalSettings,
@@ -17,96 +17,70 @@ import { FormField } from "../../molecules/FormField/FormField";
 import styles from "./SettingsDialog.module.css";
 import { toOptionalNumber } from "./settingsDialogUtils";
 
-const TRANSLATION_SERVER_STATUS_POLL_MS = 3000;
+const ZOTERO_STATUS_POLL_MS = 3000;
 
-const translationServerStatusLabel = (
-    status: TranslationServerStatus | null,
-    customServer: boolean,
-) => {
-    if (!status) {
-        return null;
+const zoteroStatusLabel = (status: ZoteroStatus): string => {
+    switch (status) {
+        case "ready":
+            return m.settings_zotero_status_ready();
+        case "access_disabled":
+            return m.settings_zotero_status_access_disabled();
+        case "unsupported":
+            return m.settings_zotero_status_unsupported();
+        case "not_running":
+            return m.settings_zotero_status_not_running();
     }
-
-    if (customServer) {
-        return status.ready
-            ? m.settings_zotero_translation_server_status_ready()
-            : m.settings_zotero_translation_server_status_unreachable();
-    }
-
-    if (!status.docker_available) {
-        return m.settings_zotero_translation_server_docker_unavailable();
-    }
-
-    if (status.ready) {
-        return m.settings_zotero_translation_server_status_ready();
-    }
-
-    if (status.starting) {
-        return m.settings_zotero_translation_server_status_starting();
-    }
-
-    return m.settings_zotero_translation_server_status_stopped();
 };
 
-const translationServerStatusClassName = (
-    status: TranslationServerStatus | null,
-    customServer: boolean,
-) => {
-    if (!status) {
-        return styles.settingStatus;
+const zoteroStatusClassName = (status: ZoteroStatus): string => {
+    switch (status) {
+        case "ready":
+            return `${styles.settingStatus} ${styles.settingStatusRunning}`;
+        case "access_disabled":
+        case "unsupported":
+            return `${styles.settingStatus} ${styles.settingStatusWarning}`;
+        case "not_running":
+            return `${styles.settingStatus} ${styles.settingStatusStopped}`;
     }
-
-    if (status.ready) {
-        return `${styles.settingStatus} ${styles.settingStatusRunning}`;
-    }
-
-    const misconfigured = customServer
-        ? status.enabled
-        : !status.docker_available;
-    if (misconfigured) {
-        return `${styles.settingStatus} ${styles.settingStatusWarning}`;
-    }
-
-    return `${styles.settingStatus} ${styles.settingStatusStopped}`;
 };
 
 export const GlobalSettingsPanel = () => {
     const settings = useGlobalSettings();
     const { updateGlobalSettings: onChange } = useSettingsActions();
-    const [translationServerStatus, setTranslationServerStatus] =
-        useState<TranslationServerStatus | null>(null);
+    const zoteroEnabled = settings.zotero_enabled ?? false;
+    const [zoteroStatus, setZoteroStatus] = useState<ZoteroStatus | null>(null);
 
-    const refreshTranslationServerStatus = useCallback(async () => {
-        try {
-            const status = await TauriApi.getTranslationServerStatus();
-            setTranslationServerStatus(status);
-        } catch {
-            setTranslationServerStatus(null);
-        }
-    }, []);
-
+    // The status line belongs to the option: it is polled only while the search
+    // is turned on, so that opening Zotero is reflected without reopening the
+    // dialog.
     useEffect(() => {
-        void refreshTranslationServerStatus();
-        const intervalId = window.setInterval(() => {
-            void refreshTranslationServerStatus();
-        }, TRANSLATION_SERVER_STATUS_POLL_MS);
+        if (!zoteroEnabled) {
+            setZoteroStatus(null);
+            return;
+        }
+
+        let cancelled = false;
+        const refresh = () => {
+            void TauriApi.getZoteroStatus()
+                .then((status) => {
+                    if (!cancelled) {
+                        setZoteroStatus(status);
+                    }
+                })
+                .catch(() => {
+                    if (!cancelled) {
+                        setZoteroStatus(null);
+                    }
+                });
+        };
+        refresh();
+        const intervalId = window.setInterval(refresh, ZOTERO_STATUS_POLL_MS);
 
         return () => {
+            cancelled = true;
             window.clearInterval(intervalId);
         };
-    }, [
-        refreshTranslationServerStatus,
-        settings.zotero_translation_server_enabled,
-        settings.zotero_translation_server_url,
-    ]);
-
-    const zoteroEnabled = settings.zotero_translation_server_enabled ?? false;
-    const zoteroServerUrl = settings.zotero_translation_server_url ?? "";
-    const zoteroCustomServer = zoteroServerUrl.trim().length > 0;
-    const statusLabel = translationServerStatusLabel(
-        translationServerStatus,
-        zoteroCustomServer,
-    );
+    }, [zoteroEnabled]);
 
     return (
     <div className={styles.settingsList}>
@@ -257,45 +231,19 @@ export const GlobalSettingsPanel = () => {
                 <div className={styles.fieldCheckbox}>
                     <Checkbox
                         checked={zoteroEnabled}
-                        label={m.settings_zotero_translation_server_enabled()}
+                        label={m.settings_zotero_enabled()}
                         onChange={(event) =>
                             onChange({
                                 ...settings,
-                                zotero_translation_server_enabled: event.target.checked,
+                                zotero_enabled: event.target.checked,
                             })
                         }
                     />
                 </div>
-                <p className={styles.settingHint}>
-                    {m.settings_zotero_translation_server_docker_required()}
-                </p>
-                <FormField label={m.settings_zotero_translation_server_url()}>
-                    <TextInput
-                        aria-label={m.settings_zotero_translation_server_url()}
-                        fullWidth
-                        inputMode="url"
-                        placeholder="http://localhost:1969"
-                        value={zoteroServerUrl}
-                        onChange={(event) =>
-                            onChange({
-                                ...settings,
-                                zotero_translation_server_url:
-                                    event.target.value.trim() || null,
-                            })
-                        }
-                    />
-                </FormField>
-                <p className={styles.settingHint}>
-                    {m.settings_zotero_translation_server_url_hint()}
-                </p>
-                {statusLabel ? (
-                    <p
-                        className={translationServerStatusClassName(
-                            translationServerStatus,
-                            zoteroCustomServer,
-                        )}
-                    >
-                        {statusLabel}
+                <p className={styles.settingHint}>{m.settings_zotero_hint()}</p>
+                {zoteroStatus ? (
+                    <p className={zoteroStatusClassName(zoteroStatus)}>
+                        {zoteroStatusLabel(zoteroStatus)}
                     </p>
                 ) : null}
             </div>

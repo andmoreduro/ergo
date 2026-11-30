@@ -1,5 +1,5 @@
 /**
- * Normalization applied to BibLaTeX returned by the Zotero translation server
+ * Normalization applied to BibLaTeX exported by the Zotero application
  * before it becomes a form draft. Stored entries and manual edits are never
  * rewritten: the decoding happens only at the lookup boundary.
  */

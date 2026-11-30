@@ -8,14 +8,10 @@ export type GlobalSettings = { theme_mode: string | null, locale: string | null,
  */
 default_equation_syntax: EquationSyntax | null, 
 /**
- * Runs the Zotero translation server in a fixed-name Docker container on localhost.
+ * Offers a search of the Zotero desktop application's library when a
+ * bibliography entry is added or edited. Zotero has to be open on this computer.
  */
-zotero_translation_server_enabled: boolean | null, 
-/**
- * Base URL of a translation server the user runs themselves. When set, lookups
- * target it and Érgo manages no Docker container.
- */
-zotero_translation_server_url: string | null, 
+zotero_enabled: boolean | null, 
 /**
  * Scale factor applied to preview page rasterization while the user is typing.
  * Full resolution (1.0) is used after an idle window.

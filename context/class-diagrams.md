@@ -27,8 +27,7 @@ classDiagram
         +Int? autosave_interval_ms
         +Boolean? autosave_enabled
         +EquationSyntax? default_equation_syntax
-        +Boolean? zotero_translation_server_enabled
-        +String? zotero_translation_server_url
+        +Boolean? zotero_enabled
         +Float? preview_draft_render_factor
         +WorkspaceColumnWidths? workspace_columns
     }
@@ -37,24 +36,21 @@ classDiagram
         +Float editor
     }
     GlobalSettings "1" o-- "0..1" WorkspaceColumnWidths
-    class GlobalSettingsSaveReport {
-        +String? translation_server_error
-    }
-    class TranslationServerStatus {
-        +Boolean docker_available
-        +Boolean running
-        +Boolean ready
-        +Boolean starting
-        +Boolean enabled
+    class ZoteroStatus {
+        <<enumeration>>
+        ready
+        access_disabled
+        unsupported
+        not_running
     }
     class BibliographyLookupOutcome {
         <<enumeration>>
         found(biblatex)
-        disabled
-        server_unavailable
-        not_an_identifier
+        ambiguous(candidates)
         not_found
-        ambiguous(candidates, session, url)
+        disabled
+        zotero_not_running
+        zotero_access_disabled
         failed(message)
     }
     class LookupCandidate {
@@ -282,12 +278,12 @@ classDiagram
 - `RichText.kind` distinguishes inline embeds: `"reference"` (uses `reference_id`) and `"inlineEquation"` (uses `equation_source` and `equation_syntax`). Plain prose uses `kind: null`. Each embed is generated as a complete Typst call ending in `;` (`#ref(label("key"));`, `#math.equation(block: false, $…$);`, `#quote(block: false, …)[…];`), so text typed right after it is never read as part of the embed. A citation names the entry's BibLaTeX key as a `label("…")` string, which accepts any key. A reference to anything that is not an entry of the bibliography (a document element, or an entry that has been removed) is looked up before it is referenced (`#context if query(label("…")).len() > 0 { ref(label("…")) } else [??];`): a reference outlives its target, and Typst refuses to compile a reference to a missing label, so it prints `??` instead. A quote attributed to an entry that is not in the bibliography is generated without that attribution.
 - `AppendixBreak` is a content-less body marker (`{ "type": "AppendixBreak", "id" }`) that starts the annexes. Elements before the first marker are included at the template's `content` section; elements after it are included right after the template's `appendix` section show rule, so they follow the bibliography and their level-1 headings become annex titles styled by the template. The marker generates no Typst source and no source-map entry; later markers are inert, and a template without an `appendix` section keeps every element in body order.
 - `Figure`, `Diagram`, and `Table` elements emit inside a float wrapper Typst call. `ElementOverrides` may name a template-package wrapper function. Front-matter `#outline()` / `#pagebreak()` blocks are generated from `ProjectSettings.template_overrides`. `Diagram` stores Mermaid source and references a generated SVG under `assets/diagrams/{diagram-id}.svg`.
-- `GlobalSettings` defaults are defined once in `defaults/default_settings.json` (embedded into `GlobalSettings::default()`); every preference except the intentionally absent ones (`zotero_translation_server_url`, `workspace_columns`) has a shipped value, and the loader fills unset fields from it. `DocumentAST` carries no copy of global settings.
+- `GlobalSettings` defaults are defined once in `defaults/default_settings.json` (embedded into `GlobalSettings::default()`); every preference except the intentionally absent one (`workspace_columns`) has a shipped value, and the loader fills unset fields from it. `DocumentAST` carries no copy of global settings.
 - Project settings store template option values in `ProjectSettings.template_overrides` under keys `option.{id}`. `QuotePolicySpec` is serialized as a word threshold or `"block"` / `"inline"`; paragraph split/reconcile helpers exist in `quotePolicy.ts` but are not connected to the live editor.
 - `GeneratedFragment` is an in-memory cache entry, not a persisted archive file. Its cache key is everything the fragment is generated from: the element's content and, for each bibliography entry the element cites, the citation key that entry resolves to. A fragment is generated again when an entry it cites is removed, restored or given another key, even though the element did not change.
 - `FieldSourceMapEntry` maps Typst byte ranges to editor field IDs with UTF-16 segments for browser selection APIs.
 - `PreviewPageFile.path` is a logical page id (`page-N`) for preview rendering, not a VFS SVG artifact.
 - `PreviewSyncState` is runtime-only WASM state tied to the last successful non-stale compile.
 - `SourceMapEntry` byte ranges are half-open: `byte_start` inclusive, `byte_end` exclusive.
-- `BibliographyLookupOutcome` is a `kind`-tagged union; `found.biblatex` holds one BibLaTeX entry from the translation server's `/export?format=biblatex`, and `ambiguous` carries the server's selection `session` and `url` so a `LookupCandidate.key` can be sent back. `GlobalSettingsSaveReport` is the `save_global_settings` result: the file write is authoritative and a container failure is data, not an error. `TranslationServerStatus.ready` comes from an HTTP probe; `starting` means the managed container runs but does not answer yet.
+- `BibliographyLookupOutcome` is a `kind`-tagged union; `found.biblatex` holds one BibLaTeX entry exported by Zotero, and `ambiguous` lists the matching library items as `LookupCandidate`s, whose `key` is the Zotero item key sent back to export the chosen one. `ZoteroStatus` comes from one cheap read of the local API.
 - Module ownership and dependency direction: `package-diagrams.md`. Preview and sync flows: `sequence-diagrams.md` §1 and §7; bibliography lookup: §8.

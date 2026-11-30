@@ -22,7 +22,7 @@ export interface SidebarProps {
     resourcePreviewRevisions?: ResourcePreviewRevisions;
     mainPreviewPaintedRevision?: number | null;
     previewScrollRef?: RefObject<HTMLElement | null>;
-    zoteroTranslationServerEnabled?: boolean;
+    zoteroEnabled?: boolean;
     previewRasterizationDebounceMs?: number;
 }
 
@@ -35,7 +35,7 @@ const SidebarComponent = ({
     resourcePreviewRevisions = {},
     mainPreviewPaintedRevision = null,
     previewScrollRef: previewScrollRefFromParent,
-    zoteroTranslationServerEnabled = false,
+    zoteroEnabled = false,
     previewRasterizationDebounceMs,
 }: SidebarProps) => {
     const fallbackPreviewScrollRef = useRef<HTMLElement>(null);
@@ -73,9 +73,7 @@ const SidebarComponent = ({
                             <div className={styles.tabSection}>
                                 <SidebarBibliographyPanel
                                     references={references}
-                                    zoteroTranslationServerEnabled={
-                                        zoteroTranslationServerEnabled
-                                    }
+                                    zoteroEnabled={zoteroEnabled}
                                 />
                             </div>
                         ),

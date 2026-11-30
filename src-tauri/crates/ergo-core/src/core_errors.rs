@@ -68,7 +68,7 @@ pub enum ErgoError {
     #[error(".ergproj/document_state.json is required")]
     DocumentStateRequired,
 
-    /// Generic fallback for host-side IO, serde, docker, zip, and similar
+    /// Generic fallback for host-side IO, serde, HTTP, zip, and similar
     /// errors whose taxonomy is not load-bearing. The `message` is the
     /// underlying error's `to_string()`.
     #[error("{message}")]

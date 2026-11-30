@@ -258,7 +258,7 @@ const formValueFromParsedBiblatex = (
 };
 
 /**
- * Converts BibLaTeX returned by the translation server into a form draft. LaTeX
+ * Converts BibLaTeX exported by Zotero into a form draft. LaTeX
  * escapes are decoded and Zotero's library-local fields dropped here only.
  */
 export const formValueFromLookupBiblatex = (

@@ -18,7 +18,7 @@
 
 ## Epic 2: Settings and configuration
 
-- **US2.1 — Global settings:** Configure application theme, UI locale (English / Spanish), default equation input syntax (Typst / LaTeX), autosave interval and triggers (focus loss, app close, project close), undo history limit, and optional Zotero translation-server integration for bibliography metadata lookup.
+- **US2.1 — Global settings:** Configure application theme, UI locale (English / Spanish), default equation input syntax (Typst / LaTeX), autosave interval and triggers (focus loss, app close, project close), undo history limit, and an optional search of the Zotero desktop application's library for bibliography metadata.
 - **US2.2 — Project settings:** Override per-project paper size, document language, fonts, font size, template variant, template-specific options, and outline inclusion/title overrides without changing global defaults.
 - **US2.3 — Keymap settings:** Choose a keymap profile, record and edit bindings (including multi-stroke sequences), view conflicts against the Rust action catalog, and persist overrides in user config.
 - **US2.4 — Configurable undo depth:** Cap in-memory undo/redo steps via global `history_limit` to bound RAM use on long sessions.
@@ -71,7 +71,7 @@
 - **US7.1 — Stable element IDs:** Every section and element carries an immutable id used for labels, references, source maps, and sync.
 - **US7.2 — Bibliography editor:** Add, edit, and remove `references.bib` entries through sidebar forms (BibLaTeX-oriented fields); removing an entry asks for confirmation and says when the document cites it.
 - **US7.3 — Insert reference:** Open a searchable reference dialog to insert citations at a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the dialog does not open.
-- **US7.4 — Metadata lookup:** Optionally fetch bibliography metadata from a configured Zotero translation server when adding or editing entries.
+- **US7.4 — Metadata lookup:** Optionally search the library of the Zotero desktop application running on the same computer and fill a bibliography entry from the chosen item when adding or editing entries.
 - **US7.5 — Resource catalog:** Sidebar lists document assets and generated elements with labels derived from captions or template defaults.
 
 ## Epic 8: Platform and localization

@@ -2,6 +2,6 @@
 import type { LookupCandidate } from "./LookupCandidate";
 
 /**
- * Result of a bibliography metadata lookup, discriminated for user-facing messages.
+ * Result of a bibliography lookup, discriminated for user-facing messages.
  */
-export type BibliographyLookupOutcome = { "kind": "found", biblatex: string, } | { "kind": "disabled" } | { "kind": "server_unavailable" } | { "kind": "not_an_identifier" } | { "kind": "not_found" } | { "kind": "ambiguous", candidates: Array<LookupCandidate>, session: string, url: string, } | { "kind": "failed", message: string, };
+export type BibliographyLookupOutcome = { "kind": "found", biblatex: string, } | { "kind": "ambiguous", candidates: Array<LookupCandidate>, } | { "kind": "not_found" } | { "kind": "disabled" } | { "kind": "zotero_not_running" } | { "kind": "zotero_access_disabled" } | { "kind": "failed", message: string, };

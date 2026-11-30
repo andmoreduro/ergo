@@ -17,9 +17,8 @@ import type { ProjectSettings } from "../bindings/ProjectSettings";
 import type { ReferenceEntry } from "../bindings/ReferenceEntry";
 import type { DocumentEvent } from "../bindings/DocumentEvent";
 import type { DocumentSessionStatus } from "../bindings/DocumentSessionStatus";
-import type { TranslationServerStatus } from "../bindings/TranslationServerStatus";
+import type { ZoteroStatus } from "../bindings/ZoteroStatus";
 import type { BibliographyLookupOutcome } from "../bindings/BibliographyLookupOutcome";
-import type { GlobalSettingsSaveReport } from "../bindings/GlobalSettingsSaveReport";
 import type { PerfHarnessConfig } from "../bindings/PerfHarnessConfig";
 import type { PerfHarnessReport } from "../bindings/PerfHarnessReport";
 import type { TemplateSpec } from "../bindings/TemplateSpec";
@@ -141,14 +140,13 @@ export const TauriApi = {
         return invoke("load_global_settings");
     },
 
-    async saveGlobalSettings(
-        settings: GlobalSettings,
-    ): Promise<GlobalSettingsSaveReport> {
+    async saveGlobalSettings(settings: GlobalSettings): Promise<void> {
         return invoke("save_global_settings", { settings });
     },
 
-    async getTranslationServerStatus(): Promise<TranslationServerStatus> {
-        return invoke("get_translation_server_status");
+    /** Whether the Zotero application on this computer serves its library right now. */
+    async getZoteroStatus(): Promise<ZoteroStatus> {
+        return invoke("get_zotero_status");
     },
 
     async lookupBibliographyMetadata(
@@ -157,19 +155,11 @@ export const TauriApi = {
         return invoke("lookup_bibliography_metadata", { query });
     },
 
-    /** Resolves an `ambiguous` lookup by sending the chosen candidate back to the server. */
+    /** Resolves an `ambiguous` lookup: exports the Zotero item the user picked. */
     async selectBibliographyLookupCandidate(
-        url: string,
-        session: string,
         key: string,
-        title: string,
     ): Promise<BibliographyLookupOutcome> {
-        return invoke("select_bibliography_lookup_candidate", {
-            url,
-            session,
-            key,
-            title,
-        });
+        return invoke("select_bibliography_lookup_candidate", { key });
     },
 
     async loadKeymapSettings(): Promise<KeymapSettings> {
