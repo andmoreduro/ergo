@@ -521,7 +521,7 @@
   "action_editor_insert_equation_description": "Insert an equation block.",
   "action_editor_insert_block_equation_description": "Insert a display equation block.",
   "action_editor_insert_inline_equation_description": "Insert an inline equation chip.",
-  "action_editor_insert_quote_description": "Insert a quote block.",
+  "action_editor_insert_quote_description": "Insert a quotation.",
   "action_editor_insert_diagram_description": "Insert a diagram block.",
   "action_editor_insert_list_description": "Insert a bullet list block.",
   "action_editor_insert_enumeration_description": "Insert a numbered list block.",

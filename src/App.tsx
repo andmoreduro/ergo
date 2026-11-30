@@ -4,6 +4,7 @@ import {
     useMemo,
     useRef,
     useState,
+    useSyncExternalStore,
     type ReactNode,
 } from "react";
 import { Workspace } from "./components/layout/Workspace/Workspace";
@@ -99,7 +100,12 @@ import { parseHeadingInsertLevel } from "./editor/headingInsert";
 import { tryApplyHeadingLevelToCurrentBlock } from "./editor/headingToggle";
 import { parseListItemFieldPath } from "./editor/listFieldPath";
 import { getListItemAtPath } from "./state/ast/listItem";
-import { insertBodyInlineEquation, insertBodyInlineQuote } from "./editor/prosemirror/bodyInsert";
+import {
+    hasInlineInsertTarget,
+    insertBodyInlineEquation,
+    insertBodyInlineQuote,
+    subscribeInlineInsertTarget,
+} from "./editor/prosemirror/bodyInsert";
 import { shouldInsertQuoteAsBlock } from "./editor/quote/quotePolicy";
 import { setPendingBlockEdit } from "./editor/prosemirror/pendingBlockEdit";
 import {
@@ -847,12 +853,27 @@ const AppShellContent = () => {
         }
     }, [getState]);
 
+    // Whether an inline atom has a text caret to go to follows DOM focus and
+    // the editors' selections. The command palette takes DOM focus while it is
+    // open, so its entries keep the answer from the place it was opened from.
+    const inlineInsertTargetNow = useSyncExternalStore(
+        subscribeInlineInsertTarget,
+        hasInlineInsertTarget,
+        () => false,
+    );
+    const inlineInsertAvailableRef = useRef(inlineInsertTargetNow);
+    if (!isCommandPaletteOpen) {
+        inlineInsertAvailableRef.current = inlineInsertTargetNow;
+    }
+    const inlineInsertAvailable = inlineInsertAvailableRef.current;
+
     const commandContext = useMemo<CommandContext>(
         () => ({
             hasActiveProject,
             focusedElementId,
+            inlineInsertAvailable,
         }),
-        [focusedElementId, hasActiveProject],
+        [focusedElementId, hasActiveProject, inlineInsertAvailable],
     );
 
     const handleCloseProject = useCallback(async () => {

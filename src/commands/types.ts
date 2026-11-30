@@ -8,6 +8,13 @@ export type CommandScope = "global" | "project" | "editor";
 export interface CommandContext {
     hasActiveProject: boolean;
     focusedElementId: string | null;
+    /**
+     * Whether an inline atom (inline equation, citation) has somewhere to go: a
+     * text caret in the body or in a table cell. While a surface that takes DOM
+     * focus for itself is open (the command palette), this is the answer from
+     * before it opened.
+     */
+    inlineInsertAvailable: boolean;
 }
 
 export interface Command {

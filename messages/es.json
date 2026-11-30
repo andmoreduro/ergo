@@ -521,7 +521,7 @@
   "action_editor_insert_equation_description": "Insertar un bloque de ecuación.",
   "action_editor_insert_block_equation_description": "Insertar una ecuación en bloque.",
   "action_editor_insert_inline_equation_description": "Insertar una ecuación en línea.",
-  "action_editor_insert_quote_description": "Insertar un bloque de cita.",
+  "action_editor_insert_quote_description": "Insertar una cita textual.",
   "action_editor_insert_diagram_description": "Insertar un bloque de diagrama.",
   "action_editor_insert_list_description": "Insertar una lista con viñetas.",
   "action_editor_insert_enumeration_description": "Insertar una lista numerada.",

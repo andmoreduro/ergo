@@ -4,11 +4,11 @@ import type { ASTAction } from "../state/ast/actions";
 import type { ConvertibleElementKind } from "../state/ast/convertElement";
 
 /**
- * The five `editor::ConvertTo*` actions are bound to Ctrl+Alt+1..5
- * (context: element && !input) but previously had no handlers. Each converts
- * the focused content element to the target kind via the existing
- * CONVERT_ELEMENT reducer action, preserving the element id so labels,
- * references, and source maps stay valid.
+ * Handlers for the five `editor::ConvertTo*` actions. Each converts the focused
+ * content element to the target kind through the CONVERT_ELEMENT reducer
+ * action, keeping the element id so labels, references and source maps stay
+ * valid. The actions are not in the action catalog and have no default
+ * shortcut, so nothing in the interface reaches them yet.
  *
  * The target kind is implicit in the action id (no payload), so this is a
  * fixed mapping rather than a payload parse.

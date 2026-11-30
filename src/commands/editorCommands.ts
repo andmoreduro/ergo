@@ -32,10 +32,14 @@ export interface EditorCommandDeps {
 
 /**
  * Inline atoms (inline equation, citation) go to a text caret in the body or a
- * table cell; template form fields share one focus id and hold text only.
+ * table cell. The command is offered exactly when the insert would act: not
+ * from a template form field, whose focus id says the user is there while the
+ * body keeps a caret of its own, and not without a text caret to insert at (a
+ * caption being edited, a selected block).
  */
-const focusOutsideTemplateForm = (context: CommandContext): boolean =>
-    context.focusedElementId !== projectInputElementId;
+const inlineAtomHasTarget = (context: CommandContext): boolean =>
+    context.focusedElementId !== projectInputElementId &&
+    context.inlineInsertAvailable;
 
 export const editorCommands = (deps: EditorCommandDeps): Command[] => [
     {
@@ -72,7 +76,7 @@ export const editorCommands = (deps: EditorCommandDeps): Command[] => [
         id: "editor::InsertInlineEquation",
         label: m.menubar_insert_inline_equation(),
         scope: "editor",
-        isEnabled: focusOutsideTemplateForm,
+        isEnabled: inlineAtomHasTarget,
         run: () => deps.insertElement("inlineEquation"),
     },
     {
@@ -126,7 +130,7 @@ export const editorCommands = (deps: EditorCommandDeps): Command[] => [
         id: "editor::InsertReference",
         label: m.menubar_insert_reference(),
         scope: "editor",
-        isEnabled: focusOutsideTemplateForm,
+        isEnabled: inlineAtomHasTarget,
         run: () => deps.runInEditor("editor::InsertReference"),
     },
     {
