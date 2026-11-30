@@ -52,7 +52,7 @@ pub(super) fn resolve_author_list_param(
                             builder.push_literal(", ");
                         }
                         builder.push_literal("email: \"");
-                        builder.push_escaped_field(
+                        builder.push_string_field(
                             "inputs",
                             &format!("/authors/{}/email", idx),
                             email,
@@ -166,7 +166,7 @@ fn push_author_reference_list(
             builder.push_literal(", ");
         }
         builder.push_literal("\"");
-        builder.push_escaped_field(
+        builder.push_string_field(
             "inputs",
             &format!("/authors/{author_idx}/{field}/{ref_idx}"),
             ref_value,

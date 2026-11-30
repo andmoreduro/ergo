@@ -217,6 +217,90 @@ fn native_quote_list_diagram_and_latex_equations_emit_typst() {
     assert!(diagram_source.contains("image(\"../assets/diagrams/diagram-1.svg\")"));
 }
 
+fn param(key: &str, param_type: ParamType, source: Option<&str>) -> ParamSpec {
+    ParamSpec {
+        key: key.to_string(),
+        param_type,
+        source: source.map(str::to_string),
+        label: None,
+        default: None,
+        required: false,
+        variants: None,
+    }
+}
+
+/// Text that lands between the quotes of a Typst string keeps `"` and `\` inert and
+/// gains no markup backslashes (they would print literally).
+#[test]
+fn string_params_are_escaped_for_string_literals() {
+    let template = custom_element_template(param("title", ParamType::String, None));
+    let ast = ast_with_custom_field("title", json!("say \"hi\" to #1_a\\b"));
+
+    let generated =
+        generate_project_sources_incremental(&ast, &template, &HashMap::new(), &HashMap::new());
+
+    let source = &generated.fragments["custom-1"].source;
+    assert!(
+        source.contains(r#""say \"hi\" to #1_a\\b""#),
+        "expected a string-escaped literal in:\n{source}"
+    );
+}
+
+/// The file that ends up calling `mi` / `mitex` imports them, whichever path emitted
+/// the call: a table cell, or a template equation input written as a code argument.
+#[test]
+fn latex_math_import_follows_every_emit_site() {
+    let import = "#import \"@preview/mitex:0.2.7\": mi, mitex";
+    let mut template = content_template();
+    template.typst.show_rule = Some(ShowRuleSpec {
+        function: "apply".to_string(),
+        params: vec![param("symbol", ParamType::Equation, Some("inputs.symbol"))],
+        variants: None,
+    });
+    let mut ast = ast_with_table_and_figure();
+    ast.inputs.insert(
+        "symbol".to_string(),
+        json!({ "source": "x_{1}", "syntax": "latex" }),
+    );
+    if let DocumentSection::Content(section) = &mut ast.sections[0] {
+        if let DocumentElement::Table(table) = &mut section.elements[0] {
+            table.rows = 1;
+            table.cols = 1;
+            table.column_sizes = vec!["1fr".to_string()];
+            table.cells = vec![vec![TableCell {
+                elements: vec![DocumentElement::Paragraph(Paragraph {
+                    id: "cell-p".to_string(),
+                    content: vec![RichText {
+                        kind: Some("inlineEquation".to_string()),
+                        equation_source: Some("\\alpha".to_string()),
+                        equation_syntax: EquationSyntax::Latex,
+                        ..Default::default()
+                    }],
+                })],
+                row_span: None,
+                col_span: None,
+            }]];
+        }
+    }
+
+    let generated =
+        generate_project_sources_incremental(&ast, &template, &HashMap::new(), &HashMap::new());
+
+    let table_source = &generated.fragments["table-1"].source;
+    assert!(table_source.starts_with(import), "table fragment:\n{table_source}");
+    assert!(table_source.contains(r#"#mi("\\alpha");"#));
+    assert!(
+        generated.lib_source.starts_with(import),
+        "lib.typ:\n{}",
+        generated.lib_source
+    );
+    assert!(
+        generated.lib_source.contains(r#"symbol: mi("x_{1}")"#),
+        "lib.typ:\n{}",
+        generated.lib_source
+    );
+}
+
 #[test]
 fn nested_list_items_emit_nested_typst() {
     let template = content_template();

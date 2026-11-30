@@ -8,7 +8,7 @@
 - **REQ1.2:** The application shall open an existing `.ergproj` from the file picker or by path and restore document AST, settings, bibliography, assets, and embedded template files into the backend session and WASM preview.
 - **REQ1.3:** The application shall list recent projects on the welcome screen and in an **Open Recent** dialog (keyboard-navigable) and file menu; the user shall be able to open a recent project or remove an entry without deleting the file on disk.
 - **REQ1.4:** The application shall provide a welcome screen with new project, open project, open recent, command palette, and recent-project shortcuts before entering the workspace.
-- **REQ1.5:** The application shall close the active project (with optional save prompts per autosave settings), return to the welcome screen, and reset the backend session and VFS.
+- **REQ1.5:** The application shall close the active project (saving first when autosave on project close is enabled, otherwise asking before unsaved changes are dropped), return to the welcome screen, and reset the backend session and VFS.
 - **REQ1.6:** The application shall render template-defined front matter as grouped form fields (authors with affiliation/degree references, bibliography metadata, UMB cover fields, dedication, symbols, abbreviations, abstracts, keywords, and related inputs) driven by each template’s `editor` manifest and locale messages.
 - **REQ1.7:** For templates that declare variants (e.g. APA 7 student / professional / complete), the application shall allow switching variant in project settings. For templates that declare options (e.g. UMB cover emblem style), the application shall allow setting options in project settings; values shall flow into generated Typst.
 - **REQ1.8:** In project settings, the application shall allow toggling which compiled outlines appear (tables, figures, equations, listings, appendices) and customizing outline titles where the template supports it.
@@ -30,7 +30,7 @@
 - **REQ3.3:** The editor toolbar shall insert and convert body elements (paragraph, headings levels 1–6, table, figure, block/inline equation, quote, list, diagram) via actions routed through the action runtime.
 - **REQ3.4:** The menubar shall provide localized menus for file (project lifecycle, PDF export, bibliography export), insert (subset of body elements), view (command palette, sidebar toggles, zoom), settings, and help placeholders.
 - **REQ3.5:** The application shall provide a command palette on the welcome screen and in the workspace to search and invoke catalog actions with the same routing as menus and shortcuts.
-- **REQ3.6:** The application shall provide a find bar to search the document AST and ProseMirror body, step matches, and replace text with preview highlighting in the editor.
+- **REQ3.6:** The application shall provide a find bar to search the document AST and ProseMirror body, step matches with highlighting in the editor, replace the current match in any field, and replace every match in the body text.
 - **REQ3.7:** The application shall resolve logical-key shortcuts in Rust (`default_keymap.json` + user overrides) and dispatch actions through a context tree (app, workspace, editor, body, table cell, dialog, bibliography panel, and related contexts) without a frontend fallback resolver.
 - **REQ3.8:** The application shall allow remapping any catalog action in settings; menubar labels shall show effective shortcuts for the active profile.
 
@@ -40,7 +40,7 @@
 - **REQ4.2:** In body text, Enter shall split or create paragraphs; Backspace at block start shall merge with the previous block per template rules.
 - **REQ4.3:** The application shall support inserting and toggling heading levels 1–6 from toolbar or shortcuts; template Typst rules shall control numbering and outline inclusion.
 - **REQ4.4:** The application shall support inline equations and citation references inside rich-text fields; embed chips shall use distinct styling so embeds are visible in the form.
-- **REQ4.5:** The application shall support table insertion, ProseMirror cell editing, add/remove rows and columns, merge/split cells, column width adjustment via shortcuts, and a settings panel (placement, caption, notes).
+- **REQ4.5:** The application shall support table insertion, ProseMirror cell editing, add/remove rows and columns, merge/split cells, and a settings panel (placement, table width, per-column sizes) alongside the caption, source and note fields.
 - **REQ4.6:** The application shall support image figures (file pick or paste) with configurable width, caption, source, and note fields per template `element_overrides`.
 - **REQ4.7:** The application shall support block and inline equations with Typst or LaTeX **input** syntax; Rust shall sanitize and emit Typst math for compile. A syntax toggle shall be available per field and as a global default.
 - **REQ4.8:** The application shall support block and inline quotes with template-defined attribution fields governed by `quote_policy` on the template spec.

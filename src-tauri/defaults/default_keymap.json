@@ -24,7 +24,7 @@
     },
     {
       "action_id": "workspace::SaveProject",
-      "context": "workspace && !input",
+      "context": "workspace",
       "sequence": [{ "key": "s", "modifiers": ["Control"] }]
     },
     {
@@ -221,7 +221,7 @@
     {
       "action_id": "editor::InsertReference",
       "context": "editor",
-      "sequence": [{ "key": "r", "modifiers": ["Control", "Alt", "Shift"] }]
+      "sequence": [{ "key": "k", "modifiers": ["Control", "Alt"] }]
     },
     {
       "action_id": "editor::Bold",

@@ -303,6 +303,33 @@ export const runEditorReplace = (
     return replaceNativeMatch(target, query, replacement, replaceAll);
 };
 
+/**
+ * Replace every match in the body text, plus the field the find bar was opened
+ * from when that is a form field or a table cell. Other form fields and table
+ * cells are reached one match at a time with the single replace.
+ */
+export const runReplaceAll = (query: string, replacement: string): number => {
+    if (!query.trim()) {
+        return 0;
+    }
+    const bodyView = getActiveBodyView();
+    let replaced = 0;
+    if (bodyView) {
+        replaced += replaceProseMirrorMatch(
+            bodyView.state,
+            bodyView.dispatch.bind(bodyView),
+            query,
+            replacement,
+            true,
+        );
+    }
+    const target = resolveFindTarget();
+    if (target && !(target.kind === "prosemirror" && target.view === bodyView)) {
+        replaced += runEditorReplace(query, replacement, true, target);
+    }
+    return replaced;
+};
+
 export const clearEditorFind = (target = resolveFindTarget()): void => {
     if (target?.kind === "prosemirror") {
         target.view.dispatch(clearProseMirrorFind(target.view.state.tr));

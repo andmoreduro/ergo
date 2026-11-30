@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::ast::{AssetEntry, DocumentElement, EquationSyntax, ListItem, ReferenceEntry, RichText};
+use crate::ast::{AssetEntry, DocumentElement, EquationSyntax, ListItem, ReferenceEntry};
 use crate::document_session_types::{GeneratedFragment, SourceMapEntry};
 use crate::document_source_builder::SourceBuilder;
 use crate::template_spec::TemplateSpec;
@@ -114,9 +114,6 @@ fn generate_element_typst(
     include_wrapper_import: bool,
 ) -> SourceBuilder {
     let mut builder = SourceBuilder::default();
-    if element_uses_latex_math(element) {
-        builder.push_literal("#import \"@preview/mitex:0.2.7\": mi, mitex\n\n");
-    }
     match element {
         DocumentElement::Heading(heading) => {
             let level = heading.level.clamp(1, 6) as usize;
@@ -192,6 +189,7 @@ fn generate_element_typst(
                 match equation.syntax {
                     EquationSyntax::Latex => {
                         let function = if equation.is_block { "mitex" } else { "mi" };
+                        builder.mark_latex_math();
                         builder.push_generated_field_marker(
                             &equation.id,
                             &field_id,
@@ -576,6 +574,7 @@ fn generate_element_typst(
         // elements after it; the marker itself has no Typst source.
         DocumentElement::AppendixBreak(_) => {}
     };
+    super::prepend_latex_math_import(&mut builder);
     builder
 }
 
@@ -654,6 +653,7 @@ fn push_table_cell_elements(
                 match equation.syntax {
                     EquationSyntax::Latex => {
                         let function = if equation.is_block { "mitex" } else { "mi" };
+                        builder.mark_latex_math();
                         builder.push_generated_field_marker(
                             &equation.id,
                             &field_id,
@@ -821,46 +821,4 @@ fn push_list_item_bracket(
     }
     builder.push_literal("]");
     true
-}
-
-fn element_uses_latex_math(element: &DocumentElement) -> bool {
-    match element {
-        DocumentElement::Heading(heading) => rich_text_uses_latex_math(&heading.content),
-        DocumentElement::Paragraph(paragraph) => rich_text_uses_latex_math(&paragraph.content),
-        DocumentElement::Quote(quote) => rich_text_uses_latex_math(&quote.content),
-        DocumentElement::List(list) => list
-            .items
-            .iter()
-            .any(|item| list_item_uses_latex_math(item)),
-        DocumentElement::Enumeration(enumeration) => enumeration
-            .items
-            .iter()
-            .any(|item| list_item_uses_latex_math(item)),
-        DocumentElement::Equation(equation) => equation.syntax == EquationSyntax::Latex,
-        DocumentElement::Figure(figure) => element_uses_latex_math(&figure.content),
-        DocumentElement::Table(_)
-        | DocumentElement::Diagram(_)
-        | DocumentElement::Custom(_)
-        | DocumentElement::AppendixBreak(_) => false,
-    }
-}
-
-fn list_item_uses_latex_math(item: &ListItem) -> bool {
-    rich_text_uses_latex_math(&item.content)
-        || item
-            .children
-            .iter()
-            .any(list_item_uses_latex_math)
-}
-
-fn rich_text_uses_latex_math(content: &[RichText]) -> bool {
-    content.iter().any(|span| {
-        span.kind.as_deref() == Some("inlineEquation")
-            && span.equation_syntax == EquationSyntax::Latex
-            && span
-                .equation_source
-                .as_deref()
-                .map(|source| !normalize_math_source(source).is_empty())
-                .unwrap_or(false)
-    })
 }

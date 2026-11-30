@@ -1,4 +1,5 @@
-import type { Command } from "./types";
+import type { ActionId, Command } from "./types";
+import { projectInputElementId } from "../editor/fieldIds";
 import { m } from "../paraglide/messages.js";
 
 export type ElementType =
@@ -21,6 +22,12 @@ export type InsertElementOptions = {
 export interface EditorCommandDeps {
     insertElement: (elementType: ElementType, options?: InsertElementOptions) => void;
     applyRichTextMark: (mark: "bold" | "italic" | "underline") => void;
+    /**
+     * Run an action the editor column owns (it holds the confirm and dialog
+     * state) from its context, for invocations that start outside it: the
+     * menubar, the context menu.
+     */
+    runInEditor: (actionId: ActionId) => void;
 }
 
 export const editorCommands = (deps: EditorCommandDeps): Command[] => [
@@ -100,14 +107,18 @@ export const editorCommands = (deps: EditorCommandDeps): Command[] => [
         id: "editor::DeleteElement",
         label: m.menubar_delete_element(),
         scope: "editor",
-        isEnabled: () => false,
-        run: () => undefined,
+        isEnabled: (context) =>
+            context.hasActiveProject &&
+            context.focusedElementId !== null &&
+            // Template form fields share one focus id and are not deletable.
+            context.focusedElementId !== projectInputElementId,
+        run: () => deps.runInEditor("editor::DeleteElement"),
     },
     {
         id: "editor::InsertReference",
         label: m.menubar_insert_reference(),
         scope: "editor",
-        run: () => undefined,
+        run: () => deps.runInEditor("editor::InsertReference"),
     },
     {
         id: "editor::Bold",

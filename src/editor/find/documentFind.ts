@@ -26,7 +26,10 @@ import { parseSimpleListContentItems } from "../simpleListContent";
 import { selectPlainTextRange, caretPlainOffsetFromSelection } from "../../richText/richText";
 import { findAllMatches, nextMatchIndex, type TextRange } from "./textSearch";
 import { captureFindTarget, clearFindTarget } from "./editorFind";
-import { runProseMirrorFind } from "./prosemirrorFindPlugin";
+import {
+    replaceProseMirrorMatchAtSelection,
+    runProseMirrorFind,
+} from "./prosemirrorFindPlugin";
 
 export interface DocumentFindMatch extends EditorFieldTarget {
     start: number;
@@ -345,6 +348,11 @@ export const findInDocument = (
     return match;
 };
 
+/**
+ * Replace the first match at or after `anchor` and return it (null without one).
+ * The field is focused first, then edited through its own surface (ProseMirror
+ * transaction or native input event) so undo history and AST sync stay in charge.
+ */
 export const replaceInDocumentField = (
     ast: DocumentAST,
     spec: TemplateSpec | null,
@@ -353,13 +361,13 @@ export const replaceInDocumentField = (
     replacement: string,
     anchor: { elementId: string | null; fieldId: string | null; offset: number },
     setDocumentFocus: (focus: DocumentFocusInput) => void,
-): boolean => {
+): DocumentFindMatch | null => {
     const order = buildEditorFieldOrder(spec, variantId, ast);
     const matches = collectDocumentFindMatches(ast, spec, variantId, query);
     const index = nextDocumentFindMatchIndex(matches, order, anchor, 1);
     const match = index >= 0 ? matches[index] : null;
     if (!match) {
-        return false;
+        return null;
     }
 
     navigateToDocumentFindMatch(match, query, setDocumentFocus);
@@ -367,7 +375,16 @@ export const replaceInDocumentField = (
     window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
             const target = captureFindTarget();
-            if (!target || target.kind === "prosemirror") {
+            if (!target) {
+                return;
+            }
+            if (target.kind === "prosemirror") {
+                replaceProseMirrorMatchAtSelection(
+                    target.view.state,
+                    target.view.dispatch.bind(target.view),
+                    query,
+                    replacement,
+                );
                 return;
             }
             if (target.kind === "input") {
@@ -390,7 +407,7 @@ export const replaceInDocumentField = (
         });
     });
 
-    return true;
+    return match;
 };
 
 /** Local find within the active field (fallback when document search is unavailable). */

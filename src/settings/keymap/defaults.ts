@@ -96,7 +96,7 @@ export const DEFAULT_KEYMAP: KeymapProfile = {
             "workspace::SaveProject",
             "Ctrl+S",
             "project",
-            "workspace && !input",
+            "workspace",
         ),
         defaultBinding(
             "workspace::CloseProject",
@@ -206,7 +206,7 @@ export const DEFAULT_KEYMAP: KeymapProfile = {
         ),
         defaultBinding(
             "editor::InsertReference",
-            "Ctrl+Alt+Shift+R",
+            "Ctrl+Alt+K",
             "editor",
             EDITOR_BODY,
         ),

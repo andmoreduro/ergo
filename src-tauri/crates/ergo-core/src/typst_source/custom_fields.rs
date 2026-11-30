@@ -78,7 +78,7 @@ pub(crate) fn format_json_val_for_custom_field(
         }
         (ParamType::String, serde_json::Value::String(s)) => {
             builder.push_literal("\"");
-            builder.push_escaped_field(element_id, &field_id, s, 0);
+            builder.push_string_field(element_id, &field_id, s, 0);
             builder.push_literal("\"");
         }
         (ParamType::Boolean, serde_json::Value::Bool(b)) => {
@@ -116,7 +116,7 @@ pub(crate) fn format_json_val_for_custom_field(
                     first = false;
                     item_count += 1;
                     builder.push_literal("\"");
-                    builder.push_escaped_field(element_id, &format!("{}:{}", field_id, idx), s, 0);
+                    builder.push_string_field(element_id, &format!("{}:{}", field_id, idx), s, 0);
                     builder.push_literal("\"");
                 }
             }

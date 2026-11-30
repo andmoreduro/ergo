@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::paths::label_for_id;
-use super::escape_typst_string;
+use crate::document_source_builder::escape_typst_markup;
 
 /// Typst `attribution:` argument for `#quote(...)`, from free text or a bibliography entry.
 pub(crate) fn format_quote_attribution_param(
@@ -13,7 +13,7 @@ pub(crate) fn format_quote_attribution_param(
         return Some(typst_quote_attribution_reference(ref_id, bibliography_keys));
     }
     if let Some(raw) = text.filter(|value| !value.trim().is_empty()) {
-        return Some(format!("[{}]", escape_typst_string(raw.trim())));
+        return Some(format!("[{}]", escape_typst_markup(raw.trim())));
     }
     None
 }

@@ -28,6 +28,16 @@ pub(crate) use references::{bibliography_citation_keys, typst_reference_marker};
 #[cfg(test)]
 pub(crate) use rich_text::push_rich_text_field;
 
+const LATEX_MATH_IMPORT: &str = "#import \"@preview/mitex:0.2.7\": mi, mitex\n\n";
+
+/// Put the LaTeX math import at the top of a finished file when anything in it
+/// (body text, table cells, extra fields, template inputs) calls `mi` / `mitex`.
+pub(crate) fn prepend_latex_math_import(builder: &mut SourceBuilder) {
+    if builder.uses_latex_math() {
+        builder.prepend_literal(LATEX_MATH_IMPORT);
+    }
+}
+
 pub(crate) fn escape_typst_string(value: &str) -> String {
     value.replace('\\', "\\\\").replace('"', "\\\"")
 }
@@ -92,6 +102,7 @@ fn generate_lib_typst_inner(
     push_project_text_settings(ast, &mut builder);
     builder.push_literal("  #body\n");
     builder.push_literal("]\n");
+    prepend_latex_math_import(&mut builder);
     builder
 }
 
@@ -496,7 +507,7 @@ fn resolve_input_param(
                     return false;
                 }
                 builder.push_literal("\"");
-                builder.push_escaped_field("inputs", &format!("/{}", key), &text, 0);
+                builder.push_string_field("inputs", &format!("/{}", key), &text, 0);
                 builder.push_literal("\"");
                 true
             } else {
@@ -670,14 +681,17 @@ fn push_equation_json_value(
         return true;
     }
     match syntax {
+        // Template inputs are function arguments (code context), so the calls carry
+        // no `#` prefix; the LaTeX source sits in a string literal.
         "latex" => {
             let function = if block { "mitex" } else { "mi" };
-            builder.push_literal(&format!("#{function}(\""));
-            builder.push_escaped_field("inputs", field_path, &normalized, 0);
+            builder.mark_latex_math();
+            builder.push_literal(&format!("{function}(\""));
+            builder.push_string_field("inputs", field_path, &normalized, 0);
             builder.push_literal("\")");
         }
         _ => {
-            builder.push_literal(&format!("#math.equation(block: {}, $", block));
+            builder.push_literal(&format!("math.equation(block: {}, $", block));
             builder.push_raw_field("inputs", field_path, &normalized, 0);
             builder.push_literal("$)");
         }
@@ -706,7 +720,7 @@ fn resolve_string_array_param(
                 first = false;
                 item_count += 1;
                 builder.push_literal("\"");
-                builder.push_escaped_field("inputs", &format!("/{}/{}", key, idx), s, 0);
+                builder.push_string_field("inputs", &format!("/{}/{}", key, idx), s, 0);
                 builder.push_literal("\"");
             }
         }

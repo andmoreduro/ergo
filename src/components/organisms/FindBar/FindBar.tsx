@@ -22,7 +22,7 @@ import {
     clearEditorFind,
     clearFindTarget,
     restoreFindTarget,
-    runEditorReplace,
+    runReplaceAll,
 } from "../../../editor/find/editorFind";
 import {
     findInDocument,
@@ -189,22 +189,46 @@ export const FindBar = memo(
     }
 
     const replaceCurrent = () => {
-        const replaced = replaceInDocumentField(
+        // Replace the match the last find landed on (its start, not its end, so
+        // it is not skipped); without one, the first match after the caret.
+        const last = lastMatchRef.current;
+        const focus = focusStore.getSnapshot();
+        const match = replaceInDocumentField(
             astStore.getSnapshot(),
             templateSpec,
             templateVariantId,
             query,
             replacement,
-            findAnchor(1),
+            last
+                ? {
+                      elementId: last.elementId,
+                      fieldId: last.fieldId,
+                      offset: last.start,
+                  }
+                : {
+                      elementId: focus.elementId,
+                      fieldId: focus.fieldId,
+                      offset: focus.caretUtf16Offset ?? 0,
+                  },
             setDocumentFocus,
         );
-        setStatus(
-            replaced ? m.find_replaced_one() : m.find_no_matches(),
-        );
+        if (match) {
+            // Continue after the inserted text so a replacement that contains
+            // the query is not matched again.
+            const end = match.start + replacement.length;
+            lastMatchRef.current = {
+                elementId: match.elementId,
+                fieldId: match.fieldId,
+                start: end,
+                end,
+            };
+        }
+        setStatus(match ? m.find_replaced_one() : m.find_no_matches());
     };
 
     const replaceAll = () => {
-        const count = runEditorReplace(query, replacement, true);
+        const count = runReplaceAll(query, replacement);
+        lastMatchRef.current = null;
         setStatus(
             count > 0
                 ? m.find_replaced_count({ count: String(count) })

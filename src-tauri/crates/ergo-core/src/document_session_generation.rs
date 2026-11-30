@@ -344,6 +344,7 @@ fn generate_project_sources_inner(
         }
     }
 
+    crate::typst_source::prepend_latex_math_import(&mut main_builder);
     let main_source = main_builder.source.clone();
 
     // Map cover fields directly to main.typ

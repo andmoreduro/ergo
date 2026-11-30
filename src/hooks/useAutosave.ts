@@ -81,11 +81,23 @@ export const useAutosave = ({
                 return;
             }
 
+            const hasUnsavedEdits =
+                hasActiveProjectRef.current && isDirtyRef.current;
+
+            if (hasUnsavedEdits && !autosaveOnAppCloseRef.current) {
+                // Nothing saves on the way out: closing must be an explicit
+                // choice when it would drop edits. `confirm` is synchronous, so
+                // the close is cancelled before the handler yields.
+                if (!window.confirm(m.project_unsaved_changes_confirm())) {
+                    event.preventDefault();
+                }
+                return;
+            }
+
             const needsSave =
                 autosaveOnAppCloseRef.current &&
-                hasActiveProjectRef.current &&
-                !!currentProjectPathRef.current &&
-                isDirtyRef.current;
+                hasUnsavedEdits &&
+                !!currentProjectPathRef.current;
 
             if (!needsSave) {
                 return;

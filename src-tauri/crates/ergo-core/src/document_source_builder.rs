@@ -10,10 +10,22 @@ struct LocalFieldSourceMapEntry {
     fallback_caret_utf16_offset: Option<usize>,
 }
 
+/// How a field's text is written into the Typst source around it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FieldEscape {
+    /// Markup context (`[...]` content blocks, body text).
+    Markup,
+    /// Inside a string literal (`"..."`).
+    String,
+    /// Trusted source written verbatim (math).
+    Raw,
+}
+
 #[derive(Default)]
 pub(crate) struct SourceBuilder {
     pub(crate) source: String,
     field_ranges: Vec<LocalFieldSourceMapEntry>,
+    uses_latex_math: bool,
 }
 
 impl SourceBuilder {
@@ -24,10 +36,36 @@ impl SourceBuilder {
     pub(crate) fn clear(&mut self) {
         self.source.clear();
         self.field_ranges.clear();
+        self.uses_latex_math = false;
+    }
+
+    /// Record that the source calls the LaTeX math functions (`mi`, `mitex`), so the
+    /// file that ends up holding it must import them.
+    pub(crate) fn mark_latex_math(&mut self) {
+        self.uses_latex_math = true;
+    }
+
+    pub(crate) fn uses_latex_math(&self) -> bool {
+        self.uses_latex_math
+    }
+
+    /// Insert `value` before everything written so far, keeping field ranges aligned.
+    pub(crate) fn prepend_literal(&mut self, value: &str) {
+        let shift = value.len();
+        self.source.insert_str(0, value);
+        for entry in &mut self.field_ranges {
+            entry.byte_start += shift;
+            entry.byte_end += shift;
+            for segment in &mut entry.segments {
+                segment.source_byte_start += shift;
+                segment.source_byte_end += shift;
+            }
+        }
     }
 
     pub(crate) fn push_builder(&mut self, mut other: SourceBuilder) {
         let base = self.source.len();
+        self.uses_latex_math |= other.uses_latex_math;
         self.source.push_str(&other.source);
         for entry in &mut other.field_ranges {
             entry.byte_start += base;
@@ -47,7 +85,19 @@ impl SourceBuilder {
         value: &str,
         field_utf16_start: usize,
     ) {
-        self.push_field(element_id, field_id, value, field_utf16_start, true);
+        self.push_field(element_id, field_id, value, field_utf16_start, FieldEscape::Markup);
+    }
+
+    /// Field text placed between the quotes of a Typst string literal. Markup
+    /// escaping is wrong there: it leaves `"` live and prints its own backslashes.
+    pub(crate) fn push_string_field(
+        &mut self,
+        element_id: &str,
+        field_id: &str,
+        value: &str,
+        field_utf16_start: usize,
+    ) {
+        self.push_field(element_id, field_id, value, field_utf16_start, FieldEscape::String);
     }
 
     pub(crate) fn push_raw_field(
@@ -57,7 +107,7 @@ impl SourceBuilder {
         value: &str,
         field_utf16_start: usize,
     ) {
-        self.push_field(element_id, field_id, value, field_utf16_start, false);
+        self.push_field(element_id, field_id, value, field_utf16_start, FieldEscape::Raw);
     }
 
     pub(crate) fn push_generated_field_marker(
@@ -140,7 +190,7 @@ impl SourceBuilder {
         field_id: &str,
         value: &str,
         field_utf16_start: usize,
-        escape: bool,
+        escape: FieldEscape,
     ) {
         let byte_start = self.source.len();
         let mut segments = Vec::new();
@@ -149,7 +199,14 @@ impl SourceBuilder {
 
         for character in value.chars() {
             let source_byte_start = self.source.len();
-            if escape && should_escape_typst_text_character(character, at_line_start) {
+            let needs_backslash = match escape {
+                FieldEscape::Markup => {
+                    should_escape_typst_text_character(character, at_line_start)
+                }
+                FieldEscape::String => matches!(character, '\\' | '"'),
+                FieldEscape::Raw => false,
+            };
+            if needs_backslash {
                 self.source.push('\\');
             }
             self.source.push(character);

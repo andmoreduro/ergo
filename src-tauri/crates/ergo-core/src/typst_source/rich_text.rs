@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::ast::{EquationSyntax, RichText};
-use crate::document_source_builder::SourceBuilder;
+use crate::document_source_builder::{escape_typst_markup, SourceBuilder};
 
 use super::escape_typst_string;
 use super::quote_attribution;
@@ -62,12 +62,16 @@ pub(crate) fn push_rich_text_field_with_emphasis(
             if let Some(equation_source) = span.equation_source.as_deref() {
                 let source = normalize_math_source(equation_source);
                 if !source.is_empty() {
+                    // The trailing `;` ends the embedded expression: without it, text
+                    // typed right after the equation (`(`, `.word`) would be parsed as a
+                    // call or field access on it.
                     let generated = match span.equation_syntax {
                         EquationSyntax::Latex => {
-                            format!("#mi(\"{}\")", escape_typst_string(&source))
+                            builder.mark_latex_math();
+                            format!("#mi(\"{}\");", escape_typst_string(&source))
                         }
                         EquationSyntax::Typst => {
-                            format!("#math.equation(block: [{source}])")
+                            format!("#math.equation(block: false, ${source}$);")
                         }
                     };
                     builder.push_generated_field_marker(
@@ -93,7 +97,7 @@ pub(crate) fn push_rich_text_field_with_emphasis(
                 ) {
                     call.push_str(&format!(", attribution: {attribution}"));
                 }
-                call.push_str(&format!(")[{}]", escape_typst_string(text)));
+                call.push_str(&format!(")[{}];", escape_typst_markup(text)));
                 builder.push_generated_field_marker(
                     element_id,
                     field_id,
@@ -244,7 +248,7 @@ mod tests {
             quote_attribution_text: None,
             quote_attribution_reference_id: None,
         }]);
-        assert_eq!(source, "#quote(block: false)[they said]");
+        assert_eq!(source, "#quote(block: false)[they said];");
     }
 
     #[test]
@@ -263,8 +267,39 @@ mod tests {
         }]);
         assert_eq!(
             source,
-            "#quote(block: false, attribution: [(Smith, 2020, p. 4)])[they said]"
+            "#quote(block: false, attribution: [(Smith, 2020, p. 4)])[they said];"
         );
+    }
+
+    #[test]
+    fn inline_quote_text_and_attribution_are_escaped_as_markup() {
+        let source = render_spans(&[RichText {
+            text: "50% #off]".into(),
+            kind: Some("quote".into()),
+            quote_attribution_text: Some("@smith".into()),
+            ..Default::default()
+        }]);
+        assert_eq!(
+            source,
+            "#quote(block: false, attribution: [\\@smith])[50\\% \\#off\\]];"
+        );
+    }
+
+    /// Inline math is a complete embedded expression: `block` takes a boolean and the
+    /// trailing `;` keeps following text (`(`, `.word`) from being parsed as a call.
+    #[test]
+    fn inline_equations_emit_terminated_inline_math() {
+        let equation = |syntax| RichText {
+            kind: Some("inlineEquation".into()),
+            equation_source: Some("x^2".into()),
+            equation_syntax: syntax,
+            ..Default::default()
+        };
+        assert_eq!(
+            render_spans(&[equation(EquationSyntax::Typst)]),
+            "#math.equation(block: false, $x^2$);"
+        );
+        assert_eq!(render_spans(&[equation(EquationSyntax::Latex)]), "#mi(\"x^2\");");
     }
 }
 
@@ -282,7 +317,7 @@ fn push_escaped_text_with_linebreaks(
             *field_utf16_offset += part.chars().map(char::len_utf16).sum::<usize>();
         }
         if parts.peek().is_some() {
-            builder.push_literal("#linebreak()");
+            builder.push_literal("#linebreak();");
             *field_utf16_offset += 1;
         }
     }

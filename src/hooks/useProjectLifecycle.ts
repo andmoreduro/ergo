@@ -72,7 +72,14 @@ export const useProjectLifecycle = ({
 
     const saveBeforeProjectBoundary = useCallback(async (): Promise<boolean> => {
         if (!(globalSettings.autosave_on_project_close ?? true)) {
-            return true;
+            // Nothing saves on the way out: leaving must be an explicit choice
+            // when it would drop edits.
+            const wouldLoseEdits =
+                hasActiveProjectRef.current && isDirtyRef.current;
+            return (
+                !wouldLoseEdits ||
+                window.confirm(m.project_unsaved_changes_confirm())
+            );
         }
 
         try {

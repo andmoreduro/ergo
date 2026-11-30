@@ -1,7 +1,7 @@
 use crate::ast::TemplateOverride;
+use crate::document_source_builder::escape_typst_markup;
 use crate::template_spec::{template_spec_exports_symbol, TemplateSpec};
 
-use super::escape_typst_string;
 use super::outline_titles::{
     default_bibliography_section_title, default_outline_title, BIBLIOGRAPHY_SECTION_TITLE,
     OUTLINE_APPENDICES_TITLE, OUTLINE_CONTENTS_TITLE, OUTLINE_EQUATIONS_TITLE,
@@ -54,7 +54,7 @@ fn outline_included(
 }
 
 fn outline_title_arg(title: &str) -> String {
-    format!("[{}]", escape_typst_string(title))
+    format!("[{}]", escape_typst_markup(title))
 }
 
 fn outline_line(target: Option<&str>, title: Option<&str>) -> String {

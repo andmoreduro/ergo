@@ -196,6 +196,43 @@ export const applyProseMirrorDocumentFindMatch = (
     dispatch(tr);
 };
 
+/**
+ * Replace the match document find navigated to: the selected range when it holds
+ * the query (body), otherwise the first match at or after the caret (table cell
+ * editors, where navigation only places the caret).
+ */
+export const replaceProseMirrorMatchAtSelection = (
+    state: EditorState,
+    dispatch: (tr: Transaction) => void,
+    query: string,
+    replacement: string,
+): boolean => {
+    if (!query.trim()) {
+        return false;
+    }
+    const { from, to } = state.selection;
+    const selected =
+        to > from &&
+        state.doc.textBetween(from, to).toLowerCase() === query.toLowerCase();
+    const range = selected
+        ? { from, to }
+        : collectProseMirrorMatches(state.doc, query).find(
+              (match) => match.from >= from,
+          );
+    if (!range) {
+        return false;
+    }
+    const tr = state.tr.insertText(replacement, range.from, range.to);
+    dispatch(
+        tr
+            .setSelection(
+                TextSelection.create(tr.doc, range.from + replacement.length),
+            )
+            .scrollIntoView(),
+    );
+    return true;
+};
+
 export const replaceProseMirrorMatch = (
     state: EditorState,
     dispatch: (tr: Transaction) => void,

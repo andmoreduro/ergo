@@ -9,7 +9,7 @@ import {
     toggleMark,
 } from "prosemirror-commands";
 import { deleteEmptyListItem, splitListItem } from "../listEnter";
-import { columnResizing, tableEditing } from "prosemirror-tables";
+import { TableView, tableEditing } from "prosemirror-tables";
 import type { DocumentElement } from "../../../bindings/DocumentElement";
 import { runBodyTab } from "../bodyTabCommand";
 import { getBodyTableCommit, setActiveTableCellEditor } from "../activeView";
@@ -91,6 +91,8 @@ const childNavigationKeymap = keymap({
     ArrowDown: arrowBetweenCellBlocks(1),
 });
 
+const TABLE_CELL_MIN_WIDTH_PX = 96;
+
 const childPlugins = () => [
     inlineEquationNavigationPlugin(),
     keymap({
@@ -109,7 +111,6 @@ const childPlugins = () => [
         "Mod-u": toggleMark(tableSchema.marks.underline),
     }),
     childNavigationKeymap,
-    columnResizing({ defaultCellMinWidth: 96 }),
     tableEditing(),
     tableCellListKeymap,
     swallowTabKeymap,
@@ -242,6 +243,11 @@ export const createTableBlockNodeView = (
             plugins: childPlugins(),
         }),
         nodeViews: {
+            // Column sizes are edited in the table settings panel and stored as
+            // `column_sizes`. Dragging a column border (`columnResizing`) only set
+            // pixel `colwidth` attrs that the AST bridge cannot keep, so the view
+            // is used on its own: same markup and minimum cell width, no drag.
+            table: (tableNode) => new TableView(tableNode, TABLE_CELL_MIN_WIDTH_PX),
             inlineEquation: createInlineEquationNodeView(registry, {
                 tableId: elementId(),
             }),

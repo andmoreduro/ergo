@@ -361,6 +361,7 @@
   "project_save_path_prompt": "Ingresa la ruta .ergproj para guardar",
   "project_open_failed": "No se pudo abrir el proyecto: {message}",
   "project_save_failed": "No se pudo guardar el proyecto: {message}",
+  "project_unsaved_changes_confirm": "Hay cambios sin guardar que se perderán. ¿Continuar sin guardar?",
   "project_export_failed": "No se pudo exportar el proyecto: {message}",
   "project_new_dialog_title": "Nuevo proyecto",
   "project_new_name_label": "Nombre del proyecto",

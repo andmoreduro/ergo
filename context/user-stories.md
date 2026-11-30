@@ -8,7 +8,7 @@
 - **US1.2 — Open project:** Open an existing `.ergproj` from the file picker or by path; the archive restores document AST, settings, bibliography, assets, and embedded template files into the backend session and WASM preview.
 - **US1.3 — Recent projects:** Open a recent project from the welcome list, the **Open Recent** dialog (keyboard-navigable), or the file menu; remove entries from the recent list without deleting files.
 - **US1.4 — Welcome entry point:** Start work from a welcome screen with new project, open project, open recent, command palette, and recent-project shortcuts before entering the workspace.
-- **US1.5 — Close project:** Close the active project (with optional save prompts per autosave settings) and return to the welcome screen; backend session and VFS reset for a clean boundary.
+- **US1.5 — Close project:** Close the active project (saved first when autosave on project close is enabled, otherwise confirmed before unsaved changes are dropped) and return to the welcome screen; backend session and VFS reset for a clean boundary.
 - **US1.6 — Template-driven metadata forms:** Edit template-defined front matter through grouped form fields (authors with affiliation/degree references, bibliography metadata, UMB cover fields, dedication, symbols, abbreviations, abstracts, keywords, etc.) driven by each template’s `editor` manifest and locale messages.
 - **US1.7 — Template variants and options:** For templates that declare variants (e.g. APA 7 student / professional / complete), switch variant in project settings. For templates that declare options (e.g. UMB cover emblem style), set options in project settings; values flow into generated Typst.
 - **US1.8 — Outline and layout overrides:** In project settings, toggle which compiled outlines appear (tables, figures, equations, listings, appendices) and customize outline titles where the template supports it.
@@ -30,7 +30,7 @@
 - **US3.3 — Editor toolbar:** Insert and convert body elements (paragraph, headings levels 1–6, table, figure, block/inline equation, quote, list, diagram) via toolbar actions routed through the action runtime.
 - **US3.4 — Menubar:** Localized menus for file (project lifecycle, PDF export, bibliography export), insert (subset of body elements), view (command palette, sidebar toggles, zoom), settings, and help placeholders.
 - **US3.5 — Command palette:** Search and invoke catalog actions from the welcome screen and workspace with the same routing as menus and shortcuts.
-- **US3.6 — Find and replace:** Open a find bar to search the document AST and ProseMirror body, step matches, and replace text with preview highlighting in the editor.
+- **US3.6 — Find and replace:** Open a find bar to search the document AST and ProseMirror body, step matches with highlighting in the editor, replace the current match in any field, and replace every match in the body text.
 - **US3.7 — Keyboard actions:** Use logical-key shortcuts resolved in Rust (`default_keymap.json` + user overrides); actions dispatch through a context tree (app, workspace, editor, body, table cell, dialog, bibliography panel, etc.) with no frontend fallback resolver.
 - **US3.8 — Custom keymaps:** Remap any catalog action in settings; menubar labels show effective shortcuts for the active profile.
 
@@ -40,7 +40,7 @@
 - **US4.2 — Paragraph flow:** Press Enter in body text to split/create paragraphs; Backspace at block start merges with the previous block per template rules.
 - **US4.3 — Headings:** Insert and toggle heading levels 1–6 from toolbar or shortcuts; template Typst rules control numbering and outline inclusion.
 - **US4.4 — Inline embeds:** Insert inline equations and citation references inside rich-text fields; chips use distinct styling so embeds are visible in the form.
-- **US4.5 — Tables:** Insert tables; edit cells in ProseMirror; add/remove rows and columns, merge/split cells, and adjust column widths via shortcuts and a settings panel (placement, caption, notes).
+- **US4.5 — Tables:** Insert tables; edit cells in ProseMirror; add/remove rows and columns, merge/split cells, and set placement, table width and per-column sizes in a settings panel, alongside the caption, source and note fields.
 - **US4.6 — Figures:** Insert image figures (file pick or paste); configure width, caption, source, and note fields per template `element_overrides`.
 - **US4.7 — Equations:** Edit block and inline equations with Typst or LaTeX **input** syntax; Rust sanitizes and emits Typst math for compile. A syntax toggle is available per field and as a global default.
 - **US4.8 — Quotes:** Insert block and inline quotes with template-defined attribution fields governed by `quote_policy` on the template spec.

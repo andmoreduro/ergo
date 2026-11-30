@@ -224,6 +224,26 @@ const AppShellContent = () => {
     const [systemFonts, setSystemFonts] = useState<string[]>([]);
     const dispatchAction = useActionDispatcher();
     const getActionContextSnapshot = useActiveActionContext();
+
+    // Some editor actions are handled only inside the editor column. Invoked from
+    // outside it (menubar, context menu) they are re-dispatched from its context;
+    // the guard stops the parent walk from re-entering through the app fallback.
+    const editorRedispatchRef = useRef(false);
+    const runInEditor = useCallback(
+        (actionId: ActionId) => {
+            if (editorRedispatchRef.current) {
+                return;
+            }
+            editorRedispatchRef.current = true;
+            void dispatchAction(
+                { id: actionId, payload: null },
+                { fromContextId: "editor" },
+            ).finally(() => {
+                editorRedispatchRef.current = false;
+            });
+        },
+        [dispatchAction],
+    );
     const recentProjects = globalSettings.recent_projects;
 
     const showOpenRecentProjectsDialog = useCallback(() => {
@@ -845,6 +865,7 @@ const AppShellContent = () => {
             ...editorCommands({
                 insertElement,
                 applyRichTextMark,
+                runInEditor,
             }),
             ...viewCommands({
                 setCommandPaletteOpen: setCommandPaletteOpenViaContext,
@@ -882,6 +903,7 @@ const AppShellContent = () => {
             canUndo,
             applyRichTextMark,
             insertElement,
+            runInEditor,
             openProject,
             redo,
             saveProject,

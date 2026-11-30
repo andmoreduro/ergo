@@ -253,7 +253,9 @@ const EditorComponent = ({
         }
 
         if (!window.confirm(m.element_delete_confirm())) {
-            return false;
+            // Declining is still this handler's answer: returning false would let
+            // the action walk on to a parent context and ask again.
+            return true;
         }
 
         return fieldNavigationRef.current.removeContentElement(
