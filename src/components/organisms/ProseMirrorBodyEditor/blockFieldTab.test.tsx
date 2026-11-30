@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, createElement, useEffect, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { NodeSelection } from "prosemirror-state";
-import { ActionContextProvider, ActionRuntimeProvider } from "../../../actions/runtime";
+import { ActionContextProvider, type ActionHandlerMap } from "../../../actions/runtime";
+import { ActionRuntimeHarness } from "../../../test/ActionRuntimeHarness";
+import { installBundledKeyResolver } from "../../../test/bundledKeyResolver";
 import { EditorNavigationProvider } from "../../../editor/EditorNavigationContext";
 import { useFieldNavigation } from "../../../editor/useFieldNavigation";
 import { isBlockEditing } from "../../../editor/prosemirror/blockEditMode";
@@ -21,8 +23,6 @@ import { ProseMirrorBodyEditor } from "./ProseMirrorBodyEditor";
 
 vi.mock("../../../api/tauri", () => ({
     TauriApi: {
-        resolveKeyEvent: vi.fn().mockResolvedValue({ status: "noMatch" }),
-        resetKeySequence: vi.fn(),
         loadGlobalSettings: vi.fn().mockResolvedValue({}),
         loadKeymapSettings: vi.fn().mockResolvedValue({}),
         saveGlobalSettings: vi
@@ -44,6 +44,15 @@ vi.mock("../../../editor/diagram/useDiagramMermaidAsset", () => ({
     useDiagramMermaidAsset: () => ({ previewUrl: null }),
 }));
 
+const EDITOR_CONTEXTS = ["editor"];
+/** The editor column never lets Tab leave through the webview's focus order. */
+const EDITOR_COLUMN_HANDLERS: ActionHandlerMap = {
+    "core::FocusNext": () => true,
+    "core::FocusPrevious": () => true,
+};
+
+installBundledKeyResolver();
+
 const NavProvider = ({ children }: { children: ReactNode }) => {
     const nav = useFieldNavigation(null, null);
     return createElement(EditorNavigationProvider, { value: nav }, children);
@@ -56,7 +65,7 @@ const Loaded = ({ ast, children }: { ast: DocumentAST; children: ReactNode }) =>
         dispatch({ type: "LOAD_DOCUMENT", payload: { ast } });
         setLoaded(true);
     }, [ast, dispatch]);
-    return loaded ? createElement(ActionRuntimeProvider, null, children) : null;
+    return loaded ? createElement(ActionRuntimeHarness, null, children) : null;
 };
 
 const keydown = (target: Element, init: KeyboardEventInit) => {
@@ -130,7 +139,11 @@ describe("diagram block fields via the real body editor", () => {
                                         null,
                                         createElement(
                                             ActionContextProvider,
-                                            { id: "editor", contexts: ["editor"] },
+                                            {
+                                                id: "editor",
+                                                contexts: EDITOR_CONTEXTS,
+                                                handlers: EDITOR_COLUMN_HANDLERS,
+                                            },
                                             createElement(ProseMirrorBodyEditor, {
                                                 sectionId: section.id,
                                             }),
@@ -253,7 +266,11 @@ describe("diagram block fields via the real body editor", () => {
                                         null,
                                         createElement(
                                             ActionContextProvider,
-                                            { id: "editor", contexts: ["editor"] },
+                                            {
+                                                id: "editor",
+                                                contexts: EDITOR_CONTEXTS,
+                                                handlers: EDITOR_COLUMN_HANDLERS,
+                                            },
                                             createElement(ProseMirrorBodyEditor, {
                                                 sectionId: section.id,
                                             }),

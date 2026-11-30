@@ -12,7 +12,6 @@ import type { DocumentElement } from "../../bindings/DocumentElement";
 import { bodyKeyboardPlugin } from "./bodyKeyboardPlugin";
 import { deleteEmptyListItem, splitListItem } from "./listEnter";
 import { inlineEquationNavigationPlugin } from "./inlineEquationPlugin";
-import { selectCurrentOrAllElements } from "./bodySelection";
 import { elementPointerSelectPlugin } from "./elementPointerSelect";
 import { regenerateElementIds } from "./elementIds";
 import { ATOM_BLOCK_NODES } from "./schema";
@@ -177,21 +176,23 @@ const atomElementIdSync = new Plugin({
 });
 
 /**
- * Ctrl+A escalates current element → all elements. Registered before
- * `typingKeymap` so it wins over `baseKeymap`'s `Mod-a` (`selectAll`), and runs
- * synchronously so the browser never selects the whole page. Nested table-cell
- * editing uses a separate view, so Ctrl+A there keeps its native behavior.
+ * What ProseMirror does with the keys of Enter, Backspace and Delete. These are
+ * not key bindings of the app: a key reaches the editor only as the key of the
+ * action the keymap resolved (`core::Confirm`, `core::DeleteBackward`, …).
+ * Arrow keys, Tab, Ctrl+A and Ctrl+Enter have no entry here; their actions are
+ * handled before ProseMirror (`editorKeyActions.ts`, `bodyKeyboardPlugin`).
  */
-const selectionKeymap = keymap({ "Mod-a": selectCurrentOrAllElements });
-
-/** Typing shortcuts without arrow keys — those go through the action runtime. */
 const typingKeymap = keymap({
     Enter: chainCommands(splitListItem, splitBlock),
     Backspace: chainCommands(deleteEmptyListItem, baseKeymap.Backspace),
     ...Object.fromEntries(
         Object.entries(baseKeymap).filter(
             ([key]) =>
-                !/^Arrow/.test(key) && key !== "Enter" && key !== "Backspace",
+                !/^Arrow/.test(key) &&
+                key !== "Enter" &&
+                key !== "Backspace" &&
+                key !== "Mod-Enter" &&
+                key !== "Mod-a",
         ),
     ),
 });
@@ -219,7 +220,6 @@ export const bodyPlugins = () => [
     blockFocusInvariantPlugin(),
     elementPointerSelectPlugin(),
     tableBlockFocusPlugin(),
-    selectionKeymap,
     typingKeymap,
     dropCursor(),
     atomElementPreserver,

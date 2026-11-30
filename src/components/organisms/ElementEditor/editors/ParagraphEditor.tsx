@@ -1,4 +1,4 @@
-import type { KeyboardEventHandler } from "react";
+import { useActionSurface } from "../../../../actions/actionSurfaces";
 import { caretPlainOffsetFromSelection } from "../../../../richText/richText";
 import { richTextFieldId } from "../../../../editor/fieldIds";
 import { insertParagraphAfterElement } from "../../../../editor/insertParagraphAfterElement";
@@ -19,7 +19,7 @@ export const ParagraphEditor = ({ element }: { element: ParagraphElement }) => {
     // every body keystroke elsewhere in the document.
     const { dispatch, setDocumentFocus } = useDocumentActions();
     const astStore = useDocumentAstStore();
-    const { removeContentElement, handleAdvanceKeyDown } = useEditorNavigation();
+    const { removeContentElement } = useEditorNavigation();
     const fieldId = richTextFieldId(element.id);
     const { content, setDraft, shouldCommit } = useDeferredRichTextCommit(
         element.id,
@@ -43,25 +43,35 @@ export const ParagraphEditor = ({ element }: { element: ParagraphElement }) => {
         );
     };
 
-    const handleBackspaceOnEmpty: KeyboardEventHandler<HTMLDivElement> = (event) => {
-        if (event.key !== "Backspace" || paragraphHasText(content)) {
-            return;
+    // Deleting backward in an empty paragraph, with the caret at its start,
+    // removes the paragraph.
+    const removeWhenEmpty = (root: HTMLElement | null): boolean => {
+        if (!root || paragraphHasText(content)) {
+            return false;
         }
 
-        const root = event.currentTarget;
         const selection = document.getSelection();
         if (!selection || !root.contains(selection.anchorNode)) {
-            return;
+            return false;
         }
 
-        const offset = caretPlainOffsetFromSelection(root, selection);
-        if (offset !== 0) {
-            return;
+        if (caretPlainOffsetFromSelection(root, selection) !== 0) {
+            return false;
         }
 
-        event.preventDefault();
         removeContentElement(astStore.getSnapshot(), element.id);
+        return true;
     };
+
+    const actions = useActionSurface({
+        "core::Confirm": () => handleEnter(),
+        "core::DeleteBackward": (_invocation, trigger) =>
+            removeWhenEmpty(
+                trigger?.event.target instanceof HTMLElement
+                    ? trigger.event.target
+                    : null,
+            ),
+    });
 
     return (
         <RichTextField
@@ -81,17 +91,7 @@ export const ParagraphEditor = ({ element }: { element: ParagraphElement }) => {
                     });
                 }
             }}
-            onKeyDown={(event) => {
-                if (handleAdvanceKeyDown(event, fieldId)) {
-                    return;
-                }
-                if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey) {
-                    event.preventDefault();
-                    handleEnter();
-                    return;
-                }
-                handleBackspaceOnEmpty(event);
-            }}
+            actions={actions}
         />
     );
 };

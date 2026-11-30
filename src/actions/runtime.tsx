@@ -9,23 +9,19 @@ import {
     useRef,
     useState,
 } from "react";
-import { TauriApi } from "../api/tauri";
 import { buildActionContextSnapshot } from "../editor/buildActionContextSnapshot";
 import {
     isHistoryRedoShortcut,
     isHistoryUndoShortcut,
 } from "../editor/historyShortcuts";
-import { captureBodyTabKey, getActiveBodyView } from "../editor/prosemirror/activeView";
-import { runBodyTab } from "../editor/prosemirror/bodyTabCommand";
+import { getActiveBodyView } from "../editor/prosemirror/activeView";
 import { isActiveTableCellEditing } from "../editor/prosemirror/table/tableCellInsertPolicy";
 import {
-    isAltGrStyleChord,
     normalizeShortcutKey,
     resolveShortcutKey,
     shortcutChordModifiers,
 } from "../editor/shortcutKeyFromKeyboardEvent";
 import {
-    isClipboardShortcut,
     isElementSettingsShortcut,
     isFindNavShortcut,
     isFindShortcut,
@@ -35,6 +31,10 @@ import {
     isTableSplitShortcut,
     isZoomShortcut,
 } from "../editor/nativeChordGuards";
+import { actionOverlayHandlers, actionSurfacesAround } from "./actionSurfaces";
+import { isDeliveredKeyEvent } from "./keyActions";
+import { getKeyResolver } from "./keyResolver";
+import type { ActionHandler, ActionTrigger } from "./types";
 import type { ActionContextNode } from "../bindings/ActionContextNode";
 import type { ActionContextSnapshot } from "../bindings/ActionContextSnapshot";
 import type { ActionId } from "../bindings/ActionId";
@@ -42,9 +42,7 @@ import type { ActionInvocation } from "../bindings/ActionInvocation";
 import type { LogicalKeyEvent } from "../bindings/LogicalKeyEvent";
 import type { PayloadOf } from "../commands/actionPayloads";
 
-export type ActionHandler = (
-    invocation: ActionInvocation,
-) => boolean | void | Promise<boolean | void>;
+export type { ActionHandler, ActionHandlerResult, ActionTrigger } from "./types";
 
 export type ActionHandlerMap = Partial<Record<ActionId, ActionHandler>>;
 
@@ -57,7 +55,8 @@ export type ActionHandlerMap = Partial<Record<ActionId, ActionHandler>>;
 export type TypedActionHandler<Id extends ActionId> = (
     payload: PayloadOf<Id> | null,
     invocation: ActionInvocation,
-) => boolean | void | Promise<boolean | void>;
+    trigger?: ActionTrigger,
+) => ReturnType<ActionHandler>;
 
 /**
  * Wrap a typed handler so it can be registered in an `ActionHandlerMap`.
@@ -67,8 +66,8 @@ export type TypedActionHandler<Id extends ActionId> = (
 export const typedHandler = <Id extends ActionId>(
     _id: Id,
     handler: TypedActionHandler<Id>,
-): ActionHandler => (invocation) =>
-    handler(invocation.payload as PayloadOf<Id> | null, invocation);
+): ActionHandler => (invocation, trigger) =>
+    handler(invocation.payload as PayloadOf<Id> | null, invocation, trigger);
 
 interface RegisteredContextNode extends ActionContextNode {
     handlers: ActionHandlerMap;
@@ -121,23 +120,105 @@ export const isKeyCaptureTarget = (target: EventTarget | null): boolean =>
     target instanceof Element &&
     Boolean(target.closest(`[${KEY_CAPTURE_ATTRIBUTE}="true"]`));
 
-/** Content column (`ActionContextProvider` id `editor`). Tab must not leave via browser focus navigation. */
-const EDITOR_COLUMN_SELECTOR = '[data-action-context-id="editor"]';
-
-const isInEditorColumn = (target: EventTarget | null): boolean =>
-    target instanceof HTMLElement &&
-    Boolean(target.closest(EDITOR_COLUMN_SELECTOR));
-
 const eventToLogicalKeyEvent = (event: KeyboardEvent): LogicalKeyEvent => ({
     window_id: "main",
     key: resolveShortcutKey(event),
     modifiers: shortcutChordModifiers(event),
 });
 
+/**
+ * Keys that are not presses to resolve: the modifiers themselves, and what the
+ * system's text input (dead keys, composition) is in the middle of.
+ */
+const UNRESOLVED_KEYS = new Set([
+    "Shift",
+    "Control",
+    "Alt",
+    "Meta",
+    "AltGraph",
+    "CapsLock",
+    "NumLock",
+    "ScrollLock",
+    "Fn",
+    "FnLock",
+    "Hyper",
+    "Super",
+    "Symbol",
+    "SymbolLock",
+    "Dead",
+    "Compose",
+    "Process",
+    "Unidentified",
+]);
+
+/**
+ * Typing a character into a text field is text entry, not a key to resolve.
+ * A read-only field takes no text, so its keys are resolved like any other.
+ */
+const isTextEntry = (event: KeyboardEvent): boolean => {
+    if (event.key.length !== 1) {
+        return false;
+    }
+    if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        (event.getModifierState?.("AltGraph") ?? false)
+    ) {
+        return false;
+    }
+    const target = event.target;
+    if (
+        (target instanceof HTMLInputElement ||
+            target instanceof HTMLTextAreaElement) &&
+        target.readOnly
+    ) {
+        return false;
+    }
+    return isEditableTarget(target);
+};
+
+/**
+ * What the webview would do by itself with a key that no action took, and the
+ * app never wants: its find bar, its page zoom, its own bold and undo inside
+ * the body, a browser shortcut while no field has the focus.
+ */
+const suppressWebviewDefault = (event: KeyboardEvent): void => {
+    const markKey = normalizeShortcutKey(event.key);
+    const bodyView = getActiveBodyView();
+    const inBodySurface =
+        bodyView !== null &&
+        event.target instanceof Node &&
+        bodyView.dom.contains(event.target);
+
+    const unwanted =
+        isFindShortcut(event, markKey) ||
+        isFindNavShortcut(event, markKey) ||
+        isElementSettingsShortcut(event, markKey) ||
+        isZoomShortcut(event, markKey) ||
+        (!isEditableTarget(event.target) &&
+            (event.ctrlKey || event.metaKey || event.altKey)) ||
+        (inBodySurface &&
+            (isMarkShortcut(event, markKey) ||
+                isHistoryUndoShortcut(event, markKey) ||
+                isHistoryRedoShortcut(event, markKey))) ||
+        (isActiveTableCellEditing() &&
+            (isTableCellNavShortcut(event, markKey) ||
+                isTableMergeShortcut(event, markKey) ||
+                isTableSplitShortcut(event, markKey)));
+
+    if (unwanted) {
+        event.preventDefault();
+    }
+};
+
+type KeyDispatchOutcome = "handled" | "native" | "unhandled";
+
 export const ActionRuntimeProvider = ({ children }: { children: ReactNode }) => {
     const nodesRef = useRef(new Map<string, RegisteredContextNode>());
     const [focusedContextId, setFocusedContextId] = useState<string>("app");
     const pendingFallbackTimeoutRef = useRef<number | null>(null);
+    const sequencePendingRef = useRef(false);
 
     const registerContext = useCallback((node: RegisteredContextNode) => {
         nodesRef.current.set(node.id, node);
@@ -185,28 +266,89 @@ export const ActionRuntimeProvider = ({ children }: { children: ReactNode }) => 
         [focusedContextId],
     );
 
-    const dispatchAction = useCallback(
-        async (invocation: ActionInvocation, options?: DispatchActionOptions) => {
-            let currentId: string | null =
-                options?.fromContextId ??
-                getSnapshot().focused_context_id ??
-                focusedContextId;
-
+    /**
+     * Who is asked to take an action, in order: the open overlays, the
+     * surfaces around `target` (innermost first), then the context nodes from
+     * `startContextId` up to the root.
+     */
+    const handlerChain = useCallback(
+        (target: EventTarget | null, startContextId: string | null): ActionHandlerMap[] => {
+            const chain: ActionHandlerMap[] = [
+                ...actionOverlayHandlers(),
+                ...actionSurfacesAround(target).map((surface) => surface.handlers),
+            ];
+            let currentId = startContextId;
             while (currentId) {
                 const node = nodesRef.current.get(currentId);
-                const handler = node?.handlers[invocation.id];
-                if (handler) {
-                    const handled = await handler(invocation);
-                    if (handled !== false) {
-                        return true;
-                    }
+                if (node) {
+                    chain.push(node.handlers);
                 }
                 currentId = node?.parent_id ?? null;
+            }
+            return chain;
+        },
+        [],
+    );
+
+    const dispatchAction = useCallback(
+        async (invocation: ActionInvocation, options?: DispatchActionOptions) => {
+            const fromContextId = options?.fromContextId ?? null;
+            const chain = handlerChain(
+                fromContextId ? null : document.activeElement,
+                fromContextId ?? getSnapshot().focused_context_id ?? focusedContextId,
+            );
+
+            for (const handlers of chain) {
+                const handler = handlers[invocation.id];
+                if (!handler) {
+                    continue;
+                }
+                const handled = await handler(invocation);
+                if (handled !== false && handled !== "native") {
+                    return true;
+                }
             }
 
             return false;
         },
-        [focusedContextId, getSnapshot],
+        [focusedContextId, getSnapshot, handlerChain],
+    );
+
+    /**
+     * Dispatches the action a key resolved to, inside the key's own event. A
+     * handler that returns a promise has taken the action.
+     */
+    const dispatchKeyAction = useCallback(
+        (invocation: ActionInvocation, event: KeyboardEvent): KeyDispatchOutcome => {
+            const trigger: ActionTrigger = { event };
+            const chain = handlerChain(
+                event.target,
+                getSnapshot().focused_context_id ?? focusedContextId,
+            );
+
+            for (const handlers of chain) {
+                const handler = handlers[invocation.id];
+                if (!handler) {
+                    continue;
+                }
+                const result = handler(invocation, trigger);
+                if (result === "native") {
+                    return "native";
+                }
+                if (result instanceof Promise) {
+                    result.catch((error: unknown) => {
+                        console.error(`Action ${invocation.id} failed:`, error);
+                    });
+                    return "handled";
+                }
+                if (result !== false) {
+                    return "handled";
+                }
+            }
+
+            return "unhandled";
+        },
+        [focusedContextId, getSnapshot, handlerChain],
     );
 
     useEffect(() => {
@@ -217,206 +359,82 @@ export const ActionRuntimeProvider = ({ children }: { children: ReactNode }) => 
             }
         };
 
-        const handleKeyDown = (event: KeyboardEvent) => {
-            const markKey = normalizeShortcutKey(event.key);
-            const isUndoShortcut = isHistoryUndoShortcut(event, markKey);
-            const isRedoShortcut = isHistoryRedoShortcut(event, markKey);
+        const take = (event: KeyboardEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+        };
 
-            if (typeof TauriApi.resolveKeyEvent !== "function") {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            const resolver = getKeyResolver();
+            if (!resolver) {
                 return;
             }
-
+            // A key an action handler delivers to a key-driven surface is that
+            // action already: resolving it again would dispatch it in a loop.
+            if (isDeliveredKeyEvent(event)) {
+                return;
+            }
             // A key recorder owns every keystroke while focused; resolving
             // shortcuts here would fire the very action being rebound.
             if (isKeyCaptureTarget(event.target)) {
                 return;
             }
-
-            clearPendingFallback();
-
-            const tabKey = normalizeShortcutKey(event.key) === "tab";
-            const inEditorColumn = isInEditorColumn(event.target);
-            if (tabKey) {
-                captureBodyTabKey(event);
-                if (inEditorColumn) {
-                    const view = getActiveBodyView();
-                    const targetNode =
-                        event.target instanceof Node ? event.target : null;
-                    const inBodySurface =
-                        view !== null &&
-                        targetNode !== null &&
-                        view.dom.contains(targetNode);
-                    // Run before preventDefault: in WebView, swallowing Tab in capture
-                    // can prevent ProseMirror from seeing the key at all (Ctrl+Enter
-                    // is not swallowed and worked).
-                    if (inBodySurface) {
-                        const handled = runBodyTab(view, {
-                            shiftKey: event.shiftKey,
-                            ctrlKey: event.ctrlKey,
-                            metaKey: event.metaKey,
-                        });
-                        if (handled) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            return;
-                        }
-                    }
-                    event.preventDefault();
-                }
-            }
-
-            const logicalEvent = eventToLogicalKeyEvent(event);
-            const targetIsEditable = isEditableTarget(event.target);
-            // Suppress the browser default for app shortcuts when focus is not on
-            // an editable surface. Track that we did this ourselves so the resolver
-            // below can still run — its `defaultPrevented` bail is meant to detect a
-            // synchronous downstream handler (ProseMirror/input), not our own call.
-            let preventedBySelf = false;
-            if (
-                isFindShortcut(event, markKey) ||
-                isFindNavShortcut(event, markKey) ||
-                isElementSettingsShortcut(event, markKey)
-            ) {
-                event.preventDefault();
-                preventedBySelf = true;
-            }
-            if (!targetIsEditable && (event.ctrlKey || event.metaKey || event.altKey)) {
-                event.preventDefault();
-                preventedBySelf = true;
-            }
-
-            // Inside the ProseMirror body, two classes of keystroke are owned by
-            // the action runtime and must not also produce native input:
-            //  - Bold/Italic/Underline (editor::Bold/Italic/Underline). The
-            //    browser's execCommand would also toggle them — Ctrl+U flashed on
-            //    (native <u>) then off (the runtime's toggleMark).
-            //  - Ctrl+Alt chords (editor::Insert*). On AltGr layouts Ctrl+Alt is
-            //    AltGr and types a symbol (Ctrl+Alt+Q -> "@") instead of letting
-            //    the runtime insert a quote.
-            // Block native ONLY inside the body surface; plain contenteditable
-            // fields (captions, template inputs) keep their behavior. Tracked via
-            // `preventedBySelf` so the resolver below still runs.
-            const isAltGrChord = isAltGrStyleChord(event);
-            const bodyView = getActiveBodyView();
-            const targetNode =
-                event.target instanceof Node ? event.target : null;
-            const targetEl =
-                event.target instanceof HTMLElement ? event.target : null;
-            const inBodySurface =
-                bodyView !== null &&
-                targetNode !== null &&
-                bodyView.dom.contains(targetNode);
-            const inBodyEditor =
-                inBodySurface ||
-                Boolean(targetEl?.closest("[data-ergo-body-editor]"));
-            if (inBodySurface && isMarkShortcut(event, markKey)) {
-                event.preventDefault();
-                preventedBySelf = true;
-            }
-            if (inBodySurface && (isUndoShortcut || isRedoShortcut)) {
-                event.preventDefault();
-                preventedBySelf = true;
-            }
-            if (
-                isActiveTableCellEditing() &&
-                (isTableCellNavShortcut(event, markKey) ||
-                    isTableMergeShortcut(event, markKey) ||
-                    isTableSplitShortcut(event, markKey))
-            ) {
-                event.preventDefault();
-                preventedBySelf = true;
-            }
-            if (isZoomShortcut(event, markKey)) {
-                event.preventDefault();
-                preventedBySelf = true;
-            }
-            // Cut, copy and paste are catalog actions: their handler asks the
-            // WebView to run the command, so its own default for the chord
-            // would run it a second time.
-            if (isClipboardShortcut(event, markKey)) {
-                event.preventDefault();
-                preventedBySelf = true;
-            }
-            if ((inBodyEditor || inEditorColumn) && isAltGrChord) {
-                event.preventDefault();
-                preventedBySelf = true;
-            }
-
-            const hasShortcutModifiers =
-                event.ctrlKey ||
-                event.metaKey ||
-                event.altKey ||
-                (event.getModifierState?.("AltGraph") ?? false);
-
-            const isPlainTextInput =
-                targetIsEditable &&
-                !hasShortcutModifiers &&
-                event.key.length === 1;
-
-            if (isPlainTextInput) {
+            if (event.isComposing || UNRESOLVED_KEYS.has(event.key)) {
                 return;
             }
 
-            // Body editor insert shortcuts (Ctrl+Alt+P, etc.) are resolved by
-            // the Rust keymap resolver below, not by a local hardcoded map. The
-            // chord is already preventDefault'd above for Ctrl+Alt/AltGr shapes
-            // so ProseMirror does not insert the literal character; the async
-            // resolver then dispatches whatever the user actually bound, so
-            // keymap overrides are honored (Rust is the sole keymap
-            // authority, no frontend fallback resolver).
+            clearPendingFallback();
 
-            // Resolve keys after the target (ProseMirror, inputs, …) runs so synchronous
-            // handlers can call preventDefault first. The capture listener used to start
-            // async dispatch here, which raced Ctrl+Enter: PM entered edit mode, then
-            // `editor::EnterTable` called `view.focus()` and pulled focus off the block.
-            queueMicrotask(() => {
-                // Tab is always preventDefault'd in the editor column to trap focus;
-                // still resolve Shift+Tab (template field) via the action runtime.
-                // Anything we preventDefault'd ourselves (`preventedBySelf`) must
-                // still resolve — that bail is only for a synchronous downstream
-                // handler (ProseMirror/input) that already consumed the event.
-                if (event.defaultPrevented && !preventedBySelf && !tabKey) {
+            if (isTextEntry(event)) {
+                // Text typed in the middle of a sequence abandons it.
+                if (sequencePendingRef.current) {
+                    sequencePendingRef.current = false;
+                    resolver.resetSequence("main");
+                }
+                return;
+            }
+
+            const logicalEvent = eventToLogicalKeyEvent(event);
+            const snapshot = buildActionContextSnapshot(event.target, getSnapshot);
+            let resolution = resolver.resolve(logicalEvent, snapshot, performance.now());
+            // A key that does not continue the sequence in progress ends it and
+            // counts as a key of its own.
+            if (resolution.status === "cancelled") {
+                resolution = resolver.resolve(logicalEvent, snapshot, performance.now());
+            }
+            sequencePendingRef.current = resolution.status === "pendingSequence";
+
+            switch (resolution.status) {
+                case "matched": {
+                    const outcome = dispatchKeyAction(resolution.invocation, event);
+                    if (outcome === "handled") {
+                        take(event);
+                    } else if (outcome === "unhandled") {
+                        suppressWebviewDefault(event);
+                    }
                     return;
                 }
-
-                const snapshot = buildActionContextSnapshot(
-                    event.target,
-                    getSnapshot,
-                );
-
-                void TauriApi.resolveKeyEvent(logicalEvent, snapshot)
-                    .then((resolution) => {
-                        if (resolution.status === "matched") {
-                            void dispatchAction(resolution.invocation).then((handled) => {
-                                if (handled) {
-                                    event.preventDefault();
-                                }
-                            });
-                            return;
-                        }
-
-                        if (resolution.status === "pendingSequence") {
-                            if (resolution.fallback) {
-                                pendingFallbackTimeoutRef.current = window.setTimeout(
-                                    () => {
-                                        void TauriApi.resetKeySequence("main");
-                                        void dispatchAction(resolution.fallback!).then(
-                                            (handled) => {
-                                                if (handled) {
-                                                    event.preventDefault();
-                                                }
-                                            },
-                                        );
-                                    },
-                                    resolution.timeout_ms,
-                                );
-                            } else {
-                                event.preventDefault();
-                            }
-                        }
-                    })
-                    .catch(() => undefined);
-            });
+                case "pendingSequence": {
+                    take(event);
+                    const fallback = resolution.fallback;
+                    if (fallback) {
+                        pendingFallbackTimeoutRef.current = window.setTimeout(() => {
+                            pendingFallbackTimeoutRef.current = null;
+                            sequencePendingRef.current = false;
+                            resolver.resetSequence("main");
+                            void dispatchAction(fallback);
+                        }, resolution.timeout_ms);
+                    }
+                    return;
+                }
+                case "unbound":
+                    // The keymap took this key away from its action here: the
+                    // surface under it must not act on the key by itself.
+                    take(event);
+                    return;
+                default:
+                    suppressWebviewDefault(event);
+            }
         };
 
         window.addEventListener("keydown", handleKeyDown, true);
@@ -424,7 +442,7 @@ export const ActionRuntimeProvider = ({ children }: { children: ReactNode }) => 
             clearPendingFallback();
             window.removeEventListener("keydown", handleKeyDown, true);
         };
-    }, [dispatchAction, getSnapshot]);
+    }, [dispatchAction, dispatchKeyAction, getSnapshot]);
 
     const value = useMemo<ActionRuntimeValue>(
         () => ({

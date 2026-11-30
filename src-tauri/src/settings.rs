@@ -107,10 +107,8 @@ fn read_keymap_settings_from_path(path: &Path) -> Result<KeymapSettings, ErgoErr
 
 /// The bundled keymap compiled into the binary, so a bare executable (no
 /// resource directory next to it) still ships every default shortcut.
-const EMBEDDED_DEFAULT_KEYMAP: &str = include_str!("../defaults/default_keymap.json");
-
 fn embedded_default_keymap_settings() -> KeymapSettings {
-    serde_json::from_str(EMBEDDED_DEFAULT_KEYMAP).unwrap_or_default()
+    serde_json::from_str(ergo_core::settings::BUNDLED_KEYMAP_JSON).unwrap_or_default()
 }
 
 fn load_keymap_settings_from_paths(

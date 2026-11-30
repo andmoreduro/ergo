@@ -1,21 +1,16 @@
 import { normalizeShortcutKey } from "./shortcutKeyFromKeyboardEvent";
 
 /**
- * Predicates for chords whose **browser / WebView-native behavior** must be
- * suppressed (`preventDefault`) before the keymap resolver runs. The WebView
- * would otherwise open its own find bar on Ctrl+F, zoom on Ctrl+=, or toggle
- * native `contenteditable` bold/italic/underline on Ctrl+B/I/U.
+ * Chords the WebView would act on by itself when no action takes them, and the
+ * app never wants: its find bar on Ctrl+F, its page zoom on Ctrl+=, its own
+ * `contenteditable` bold/italic/underline on Ctrl+B/I/U in the body.
  *
- * These are deliberately tied to the physical chord the browser reserves, NOT to
- * the user's app keymap — keymap resolution is owned by Rust and runs
- * asynchronously, too late to stop a synchronous native default. Keeping them in
- * one named, testable place stops the runtime keydown handler from drowning in
- * inline boolean expressions and makes the "native suppression vs. keymap"
- * boundary explicit.
+ * The keymap decides what a key does; these only name what must not happen
+ * when the keymap leaves such a chord without an action (unbound, or bound to
+ * an action nothing handled). The action runtime checks them after resolution.
  *
  * Each predicate takes the already-normalized `markKey`
- * (`normalizeShortcutKey(event.key)`) to avoid recomputing it on the keystroke
- * hot path.
+ * (`normalizeShortcutKey(event.key)`).
  */
 
 const hasPrimaryModifier = (event: KeyboardEvent): boolean =>
@@ -68,31 +63,6 @@ export const isZoomShortcut = (event: KeyboardEvent, markKey: string): boolean =
         markKey === "-" ||
         event.code === "NumpadAdd" ||
         event.code === "NumpadSubtract");
-
-/**
- * Ctrl/Cmd+X/C/V and their older forms (Shift+Delete, Ctrl+Insert,
- * Shift+Insert) — the WebView's own cut, copy and paste. They are catalog
- * actions (`edit::Cut`, `edit::Copy`, `edit::Paste`) whose handler asks the
- * WebView for that very command, so the native default must not run it too.
- */
-export const isClipboardShortcut = (
-    event: KeyboardEvent,
-    markKey: string,
-): boolean => {
-    if (event.altKey) {
-        return false;
-    }
-    if (hasPrimaryModifier(event)) {
-        return (
-            !event.shiftKey &&
-            (markKey === "x" ||
-                markKey === "c" ||
-                markKey === "v" ||
-                markKey === "insert")
-        );
-    }
-    return event.shiftKey && (markKey === "insert" || markKey === "delete");
-};
 
 /** Alt+Arrow — caret-word navigation the table grid owns while editing a cell. */
 export const isTableCellNavShortcut = (

@@ -11,12 +11,10 @@ import {
 } from "./bodySelection";
 import { blockEditIds } from "./blockEditMode";
 import {
-    enterLockedWholeBlock,
     lockedWholeBlockElementId,
     runBodyNavigate,
     tableBlockFromSelection,
 } from "./bodyTableCommands";
-import { runBodyTab } from "./bodyTabCommand";
 import { runListEnter } from "./listEnter";
 import { getBodyParagraphInsert } from "./activeView";
 import { isTableBlockFocused } from "./tableBlockFocus";
@@ -38,7 +36,11 @@ const TABLE_ARROWS = new Set<string>([
 ]);
 
 /**
- * Synchronous body shortcuts before nested table keymaps run in the table NodeView.
+ * What the body does with the keys of the key actions before ProseMirror's own
+ * handling: Escape, Enter, the arrows and Shift+Up/Down. A key reaches this
+ * plugin only as the key of the action the keymap resolved; Tab, Ctrl+A and
+ * Ctrl+Enter are handled as actions before ProseMirror (`editorKeyActions.ts`,
+ * `editor::EnterTable`).
  */
 export const bodyKeyboardPlugin = () =>
     new Plugin({
@@ -66,20 +68,6 @@ export const bodyKeyboardPlugin = () =>
                     return false;
                 }
 
-                if (event.key === "Tab") {
-                    const handled = runBodyTab(view, {
-                        shiftKey: event.shiftKey,
-                        ctrlKey: event.ctrlKey,
-                        metaKey: event.metaKey,
-                    });
-                    if (handled) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        return true;
-                    }
-                    return false;
-                }
-
                 if (event.key === "Enter") {
                     if (event.shiftKey && !mod) {
                         if (isTableBlockFocused(view.state)) {
@@ -95,11 +83,6 @@ export const bodyKeyboardPlugin = () =>
                         return false;
                     }
                     if (mod) {
-                        if (enterLockedWholeBlock(view)) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            return true;
-                        }
                         return false;
                     }
                     if (runListEnter(view)) {

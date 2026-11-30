@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useActionSurface, type ActionSurfaceProps } from "../actions/actionSurfaces";
 import { useDocumentActions, useDocumentAstStore } from "../state/DocumentContext";
 import { insertParagraphAfterElement } from "./insertParagraphAfterElement";
 
@@ -18,18 +19,14 @@ export const useInsertParagraphAfterElement = (afterElementId: string) => {
     }, [afterElementId, astStore, dispatch, setDocumentFocus]);
 };
 
-export const useElementEnterInsertsParagraph = (afterElementId: string) => {
+/**
+ * Action surface for a single-line field of a block element: confirming it
+ * (`core::Confirm`, Enter) starts a paragraph after the element.
+ */
+export const useElementEnterInsertsParagraph = (
+    afterElementId: string,
+): ActionSurfaceProps => {
     const insertAfter = useInsertParagraphAfterElement(afterElementId);
 
-    return useCallback(
-        (event: { key: string; shiftKey: boolean; ctrlKey: boolean; preventDefault: () => void }) => {
-            if (event.key !== "Enter" || event.shiftKey || event.ctrlKey) {
-                return;
-            }
-
-            event.preventDefault();
-            insertAfter();
-        },
-        [insertAfter],
-    );
+    return useActionSurface({ "core::Confirm": () => insertAfter() });
 };

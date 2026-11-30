@@ -1,4 +1,5 @@
 import type { ActionContextSnapshot } from "../bindings/ActionContextSnapshot";
+import { actionSurfacesAround } from "../actions/actionSurfaces";
 import {
     getActiveBodyView,
     getActiveTableCellEditor,
@@ -90,14 +91,56 @@ const withEphemeralContext = (
 };
 
 /**
+ * The surfaces around the target add their context names to the keymap context
+ * (a list of choices is `menu`, a row of tabs is `tabs`), outermost first, as
+ * nodes under the focused one.
+ */
+const withSurfaceContexts = (
+    base: ActionContextSnapshot,
+    target: EventTarget | null,
+): ActionContextSnapshot => {
+    let snapshot = base;
+    for (const surface of actionSurfacesAround(target).reverse()) {
+        if (surface.contexts.length === 0) {
+            continue;
+        }
+        snapshot = withEphemeralContext(snapshot, {
+            id: `surface:${surface.id}`,
+            contexts: [...surface.contexts],
+            attributes: {},
+        });
+    }
+    return snapshot;
+};
+
+/**
  * ProseMirror body and nested table-cell editors are contenteditable, but they
  * use the `body` / `tableCell` action contexts — not the generic `input` context
  * reserved for template fields and sidebar forms.
  */
 export const buildActionContextSnapshot = (
     target: EventTarget | null,
-    getSnapshot: (options?: { includeInputContext?: boolean }) => ActionContextSnapshot,
+    getRegisteredSnapshot: (options?: {
+        includeInputContext?: boolean;
+    }) => ActionContextSnapshot,
 ): ActionContextSnapshot => {
+    // Registered context nodes first, then the surfaces around the target,
+    // then whatever the editing state adds below (table cell, chip, input).
+    const getSnapshot = (options?: {
+        includeInputContext?: boolean;
+    }): ActionContextSnapshot => {
+        const base = withSurfaceContexts(
+            getRegisteredSnapshot({ includeInputContext: false }),
+            target,
+        );
+        return options?.includeInputContext
+            ? withEphemeralContext(base, {
+                  id: "active-input",
+                  contexts: ["input"],
+                  attributes: {},
+              })
+            : base;
+    };
     const editable = isEditableTarget(target);
     const node = targetNode(target);
     const tableCellView = getActiveTableCellEditor();

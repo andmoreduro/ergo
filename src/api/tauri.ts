@@ -11,9 +11,7 @@ import type { OpenProjectResult } from "../bindings/OpenProjectResult";
 import type { ActionDescriptor } from "../bindings/ActionDescriptor";
 import type { ActionAvailability } from "../bindings/ActionAvailability";
 import type { ContextDescriptor } from "../bindings/ContextDescriptor";
-import type { ActionResolution } from "../bindings/ActionResolution";
 import type { KeymapValidationResult } from "../bindings/KeymapValidationResult";
-import type { LogicalKeyEvent } from "../bindings/LogicalKeyEvent";
 import type { ProjectFontAvailability } from "../bindings/ProjectFontAvailability";
 import type { ProjectSettings } from "../bindings/ProjectSettings";
 import type { ReferenceEntry } from "../bindings/ReferenceEntry";
@@ -198,20 +196,6 @@ export const TauriApi = {
 
     async getContextGlossary(): Promise<ContextDescriptor[]> {
         return invoke("get_context_glossary");
-    },
-
-    async resolveKeyEvent(
-        event: LogicalKeyEvent,
-        contextSnapshot: ActionContextSnapshot,
-    ): Promise<ActionResolution> {
-        return invoke("resolve_key_event", {
-            event,
-            contextSnapshot,
-        });
-    },
-
-    async resetKeySequence(windowId: string): Promise<void> {
-        return invoke("reset_key_sequence", { windowId });
     },
 
     async validateKeymapSettings(

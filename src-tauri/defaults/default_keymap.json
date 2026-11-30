@@ -324,22 +324,272 @@
       "sequence": [{ "key": "enter", "modifiers": ["Control"] }]
     },
     {
-      "action_id": "editor::Tab",
-      "context": "body",
+      "action_id": "core::MoveLeft",
+      "context": "app",
+      "sequence": [{ "key": "arrowleft", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::MoveRight",
+      "context": "app",
+      "sequence": [{ "key": "arrowright", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::MoveUp",
+      "context": "app",
+      "sequence": [{ "key": "arrowup", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::MoveDown",
+      "context": "app",
+      "sequence": [{ "key": "arrowdown", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::MoveWordLeft",
+      "context": "app",
+      "sequence": [{ "key": "arrowleft", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::MoveWordRight",
+      "context": "app",
+      "sequence": [{ "key": "arrowright", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::MoveBlockUp",
+      "context": "app",
+      "sequence": [{ "key": "arrowup", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::MoveBlockDown",
+      "context": "app",
+      "sequence": [{ "key": "arrowdown", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::MoveToLineStart",
+      "context": "app",
+      "sequence": [{ "key": "home", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::MoveToLineEnd",
+      "context": "app",
+      "sequence": [{ "key": "end", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::MoveToStart",
+      "context": "app",
+      "sequence": [{ "key": "home", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::MoveToEnd",
+      "context": "app",
+      "sequence": [{ "key": "end", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::PageUp",
+      "context": "app",
+      "sequence": [{ "key": "pageup", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::PageDown",
+      "context": "app",
+      "sequence": [{ "key": "pagedown", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::SelectLeft",
+      "context": "app",
+      "sequence": [{ "key": "arrowleft", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::SelectRight",
+      "context": "app",
+      "sequence": [{ "key": "arrowright", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::SelectUp",
+      "context": "app",
+      "sequence": [{ "key": "arrowup", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::SelectDown",
+      "context": "app",
+      "sequence": [{ "key": "arrowdown", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::SelectWordLeft",
+      "context": "app",
+      "sequence": [{ "key": "arrowleft", "modifiers": ["Control", "Shift"] }]
+    },
+    {
+      "action_id": "core::SelectWordRight",
+      "context": "app",
+      "sequence": [{ "key": "arrowright", "modifiers": ["Control", "Shift"] }]
+    },
+    {
+      "action_id": "core::SelectBlockUp",
+      "context": "app",
+      "sequence": [{ "key": "arrowup", "modifiers": ["Control", "Shift"] }]
+    },
+    {
+      "action_id": "core::SelectBlockDown",
+      "context": "app",
+      "sequence": [{ "key": "arrowdown", "modifiers": ["Control", "Shift"] }]
+    },
+    {
+      "action_id": "core::SelectToLineStart",
+      "context": "app",
+      "sequence": [{ "key": "home", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::SelectToLineEnd",
+      "context": "app",
+      "sequence": [{ "key": "end", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::SelectToStart",
+      "context": "app",
+      "sequence": [{ "key": "home", "modifiers": ["Control", "Shift"] }]
+    },
+    {
+      "action_id": "core::SelectToEnd",
+      "context": "app",
+      "sequence": [{ "key": "end", "modifiers": ["Control", "Shift"] }]
+    },
+    {
+      "action_id": "core::SelectPageUp",
+      "context": "app",
+      "sequence": [{ "key": "pageup", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::SelectPageDown",
+      "context": "app",
+      "sequence": [{ "key": "pagedown", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::DeleteBackward",
+      "context": "app",
+      "sequence": [{ "key": "backspace", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::DeleteBackward",
+      "context": "app",
+      "sequence": [{ "key": "backspace", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::DeleteForward",
+      "context": "app",
+      "sequence": [{ "key": "delete", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::DeleteWordBackward",
+      "context": "app",
+      "sequence": [{ "key": "backspace", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::DeleteWordForward",
+      "context": "app",
+      "sequence": [{ "key": "delete", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::Confirm",
+      "context": "app",
+      "sequence": [{ "key": "enter", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::LineBreak",
+      "context": "app",
+      "sequence": [{ "key": "enter", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "core::Cancel",
+      "context": "app",
+      "sequence": [{ "key": "escape", "modifiers": [] }]
+    },
+    {
+      "action_id": "core::FocusNext",
+      "context": "app",
       "sequence": [{ "key": "tab", "modifiers": [] }]
     },
     {
-      "action_id": "editor::Tab",
-      "context": "body",
-      "sequence": [{ "key": "tab", "modifiers": ["Control", "Shift"] }]
+      "action_id": "core::FocusPrevious",
+      "context": "app",
+      "sequence": [{ "key": "tab", "modifiers": ["Shift"] }]
     },
     {
-      "action_id": "editor::Tab",
+      "action_id": "core::SelectAll",
+      "context": "app",
+      "sequence": [{ "key": "a", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "core::Activate",
+      "context": "app",
+      "sequence": [{ "key": "space", "modifiers": [] }]
+    },
+    {
+      "action_id": "edit::PasteAsPlainText",
+      "context": "app",
+      "sequence": [{ "key": "v", "modifiers": ["Control", "Shift"] }]
+    },
+    {
+      "action_id": "menu::SelectNext",
+      "context": "menu",
+      "sequence": [{ "key": "arrowdown", "modifiers": [] }]
+    },
+    {
+      "action_id": "menu::SelectNext",
+      "context": "tabs",
+      "sequence": [{ "key": "arrowright", "modifiers": [] }]
+    },
+    {
+      "action_id": "menu::SelectPrevious",
+      "context": "menu",
+      "sequence": [{ "key": "arrowup", "modifiers": [] }]
+    },
+    {
+      "action_id": "menu::SelectPrevious",
+      "context": "tabs",
+      "sequence": [{ "key": "arrowleft", "modifiers": [] }]
+    },
+    {
+      "action_id": "menu::SelectFirst",
+      "context": "tabs",
+      "sequence": [{ "key": "home", "modifiers": [] }]
+    },
+    {
+      "action_id": "menu::SelectLast",
+      "context": "tabs",
+      "sequence": [{ "key": "end", "modifiers": [] }]
+    },
+    {
+      "action_id": "menu::Confirm",
+      "context": "menu",
+      "sequence": [{ "key": "enter", "modifiers": [] }]
+    },
+    {
+      "action_id": "editor::FindNext",
+      "context": "findBar",
+      "sequence": [{ "key": "enter", "modifiers": [] }]
+    },
+    {
+      "action_id": "editor::FindPrevious",
+      "context": "findBar",
+      "sequence": [{ "key": "enter", "modifiers": ["Shift"] }]
+    },
+    {
+      "action_id": "dialog::Confirm",
+      "context": "dialog",
+      "sequence": [{ "key": "enter", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "editor::AdvanceField",
+      "context": "editor && input",
+      "sequence": [{ "key": "enter", "modifiers": ["Control"] }]
+    },
+    {
+      "action_id": "editor::FocusTemplateFields",
       "context": "editor",
       "sequence": [{ "key": "tab", "modifiers": ["Control", "Shift"] }]
     },
     {
-      "action_id": "editor::Tab",
+      "action_id": "editor::FocusBody",
       "context": "editor && input",
       "sequence": [{ "key": "tab", "modifiers": ["Control"] }]
     }

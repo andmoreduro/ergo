@@ -2,7 +2,6 @@ import type { RichText } from "../../../../bindings/RichText";
 import { listItemFieldId } from "../../../../editor/fieldIds";
 import { normalizeRichTextContent } from "../../../../editor/textInput";
 import { useDeferredRichTextCommit } from "../../../../editor/useDeferredRichTextCommit";
-import { useEditorNavigation } from "../../../../editor/EditorNavigationContext";
 import { useDocumentActions } from "../../../../state/DocumentContext";
 import { createRichText } from "../../../../state/ast/defaults";
 import { useEditorFieldBinding } from "../../../../state/EditorFieldRegistry";
@@ -24,7 +23,6 @@ const ListItemEditor = ({
     content: RichText[];
 }) => {
     const { dispatch } = useDocumentActions();
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const fieldId = listItemFieldId(element.id, itemIndex);
     const {
         content: draftContent,
@@ -72,9 +70,6 @@ const ListItemEditor = ({
                         content: normalized,
                     },
                 });
-            }}
-            onKeyDown={(event) => {
-                handleAdvanceKeyDown(event, fieldId);
             }}
         />
     );

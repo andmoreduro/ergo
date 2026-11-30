@@ -1,4 +1,5 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import styles from "./Tabs.module.css";
 
 export interface TabItem {
@@ -34,28 +35,26 @@ export const Tabs = ({ tabs, defaultTabId, ariaLabel, className = "" }: TabsProp
     const tabDomId = (id: string) => `${baseId}-tab-${id}`;
     const panelDomId = (id: string) => `${baseId}-panel-${id}`;
 
-    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (tabs.length === 0) {
-            return;
+    const openTab = (index: number): boolean => {
+        const next = tabs[index];
+        if (!next) {
+            return false;
         }
-        let nextIndex: number | null = null;
-        if (event.key === "ArrowRight") {
-            nextIndex = (activeIndex + 1) % tabs.length;
-        } else if (event.key === "ArrowLeft") {
-            nextIndex = (activeIndex - 1 + tabs.length) % tabs.length;
-        } else if (event.key === "Home") {
-            nextIndex = 0;
-        } else if (event.key === "End") {
-            nextIndex = tabs.length - 1;
-        }
-        if (nextIndex === null) {
-            return;
-        }
-        event.preventDefault();
-        const next = tabs[nextIndex];
         setActiveId(next.id);
         document.getElementById(tabDomId(next.id))?.focus();
+        return true;
     };
+
+    const tabListActions = useActionSurface(
+        {
+            "menu::SelectNext": () => openTab((activeIndex + 1) % tabs.length),
+            "menu::SelectPrevious": () =>
+                openTab((activeIndex - 1 + tabs.length) % tabs.length),
+            "menu::SelectFirst": () => openTab(0),
+            "menu::SelectLast": () => openTab(tabs.length - 1),
+        },
+        { contexts: ["tabs"] },
+    );
 
     if (!activeTab) {
         return null;
@@ -68,7 +67,7 @@ export const Tabs = ({ tabs, defaultTabId, ariaLabel, className = "" }: TabsProp
                 aria-label={ariaLabel}
                 aria-orientation="horizontal"
                 className={styles.tablist}
-                onKeyDown={onKeyDown}
+                {...tabListActions}
             >
                 {tabs.map((tab) => {
                     const selected = tab.id === activeTab.id;

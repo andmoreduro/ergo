@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { EditorState, NodeSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import { ActionRuntimeProvider } from "./runtime";
+import { BodyRuntimeHarness } from "../test/ActionRuntimeHarness";
+import { installBundledKeyResolver } from "../test/bundledKeyResolver";
 import { bodyPlugins } from "../editor/prosemirror/plugins";
 import { isBlockEditing } from "../editor/prosemirror/blockEditMode";
 import { createBlockObjectNodeViews } from "../editor/prosemirror/nodeViews/blockObjectNodeViews";
@@ -15,12 +16,6 @@ import {
     setActiveBodyView,
 } from "../editor/prosemirror/activeView";
 
-vi.mock("../api/tauri", () => ({
-    TauriApi: {
-        resolveKeyEvent: vi.fn().mockResolvedValue({ status: "noMatch" }),
-        resetKeySequence: vi.fn(),
-    },
-}));
 
 const keydown = (target: Element, init: KeyboardEventInit) => {
     const event = new KeyboardEvent("keydown", {
@@ -33,8 +28,8 @@ const keydown = (target: Element, init: KeyboardEventInit) => {
 };
 
 describe("block field Tab cycle through the action runtime", () => {
-    afterEach(() => {
-        vi.clearAllMocks();
+    beforeAll(() => {
+        installBundledKeyResolver();
     });
 
     it("Tab enters the diagram, cycles its fields, and Shift+Tab returns to the previous field", async () => {
@@ -86,9 +81,7 @@ describe("block field Tab cycle through the action runtime", () => {
         document.body.appendChild(host);
         const root = createRoot(host);
         await act(async () => {
-            root.render(
-                createElement(ActionRuntimeProvider, null, createElement("div")),
-            );
+            root.render(createElement(BodyRuntimeHarness));
         });
 
         view.focus();

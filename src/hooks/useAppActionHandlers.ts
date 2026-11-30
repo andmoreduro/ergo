@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 
+import { isBundledKeyFor, rootKeyActionHandlers } from "../actions/keyActions";
 import type { ActionHandlerMap } from "../actions/runtime";
+import type { ActionId } from "../bindings/ActionId";
 import { typedHandler } from "../actions/runtime";
 import type { DocumentAST } from "../bindings/DocumentAST";
 import type { CommandRegistry } from "../commands/registry";
@@ -21,6 +23,17 @@ import { isSimpleListEntryField } from "../editor/fieldNavigation";
 import { getValueAtPath } from "../state/documentEvents/helpers";
 import type { DocumentFocusInput } from "../state/DocumentContext";
 import type { TemplateSpec } from "../bindings/TemplateSpec";
+
+/**
+ * Cut, copy and paste are the webview's own commands: its key for each runs it
+ * by itself, and a menu entry or a rebound key asks the webview for it.
+ */
+const CLIPBOARD_ACTION_IDS: ActionId[] = [
+    "edit::Cut",
+    "edit::Copy",
+    "edit::Paste",
+    "edit::PasteAsPlainText",
+];
 
 interface FocusFieldPayload {
     elementId: string;
@@ -230,6 +243,19 @@ export const useAppActionHandlers = ({
                 void commandRegistry.run(command.id, commandContext);
                 return true;
             };
+        }
+
+        // Where no surface took a key action, the key the bundled keymap gives
+        // it does it by itself in the webview; any other trigger has it done.
+        Object.assign(handlers, rootKeyActionHandlers());
+        for (const id of CLIPBOARD_ACTION_IDS) {
+            const run = handlers[id];
+            if (run) {
+                handlers[id] = (invocation, trigger) =>
+                    trigger && isBundledKeyFor(id, trigger.event)
+                        ? "native"
+                        : run(invocation, trigger);
+            }
         }
 
         return handlers;

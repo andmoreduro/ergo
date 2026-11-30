@@ -3,11 +3,11 @@ import {
     useLayoutEffect,
     useRef,
     type FocusEventHandler,
-    type KeyboardEventHandler,
     type RefCallback,
     type SyntheticEvent,
 } from "react";
 import { useAutoHeight } from "../../atoms/useAutoHeight";
+import type { ActionSurfaceProps } from "../../../actions/actionSurfaces";
 import type { RichText } from "../../../bindings/RichText";
 import { FieldLabel, type FieldImportance } from "../../atoms/FieldLabel/FieldLabel";
 import { RichTextEditable } from "../../atoms/RichTextEditable/RichTextEditable";
@@ -27,7 +27,8 @@ export interface ParagraphsFieldProps {
     paragraphs: RichText[][];
     onChange: (paragraphs: RichText[][]) => void;
     fieldBinding: RichTextFieldBinding;
-    onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
+    /** What the field does with the actions that reach it (`useActionSurface`). */
+    actions?: ActionSurfaceProps;
     onBlur?: FocusEventHandler<HTMLDivElement>;
 }
 
@@ -44,7 +45,7 @@ export const ParagraphsField = ({
     paragraphs,
     onChange,
     fieldBinding,
-    onKeyDown,
+    actions,
     onBlur,
 }: ParagraphsFieldProps) => {
     const editorRef = useRef<HTMLDivElement | null>(null);
@@ -120,7 +121,7 @@ export const ParagraphsField = ({
                     isComposingRef.current = false;
                     handleInput(event);
                 }}
-                onKeyDown={onKeyDown}
+                {...actions}
                 onBlur={(event) => {
                     fieldBinding.onBlur(event);
                     onBlur?.(event);

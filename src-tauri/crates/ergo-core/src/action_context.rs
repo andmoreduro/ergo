@@ -1,13 +1,16 @@
 use std::collections::{HashMap, HashSet};
 
-use ergo_core::core_errors::ErgoError;
+use crate::core_errors::ErgoError;
 
 use crate::action_types::ActionContextSnapshot;
 
+/// The contexts in effect for a key press: every name and attribute carried by
+/// the chain of nodes from the root to the focused one, each with the depth of
+/// the deepest node that carries it (the root is 0).
 #[derive(Debug, Clone)]
 pub(crate) struct ActiveContext {
-    pub(crate) names: HashSet<String>,
-    pub(crate) attributes: HashMap<String, String>,
+    pub(crate) names: HashMap<String, usize>,
+    pub(crate) attributes: HashMap<String, (String, usize)>,
 }
 
 impl ActiveContext {
@@ -34,15 +37,15 @@ impl ActiveContext {
 
         chain.reverse();
 
-        let mut names = HashSet::new();
+        let mut names = HashMap::new();
         let mut attributes = HashMap::new();
 
-        for node in chain {
+        for (depth, node) in chain.into_iter().enumerate() {
             for name in &node.contexts {
-                names.insert(name.clone());
+                names.insert(name.clone(), depth);
             }
             for (key, value) in &node.attributes {
-                attributes.insert(key.clone(), value.clone());
+                attributes.insert(key.clone(), (value.clone(), depth));
             }
         }
 
@@ -62,11 +65,11 @@ pub(crate) enum ContextExpression {
 impl ContextExpression {
     pub(crate) fn evaluate(&self, context: &ActiveContext) -> bool {
         match self {
-            ContextExpression::Context(name) => context.names.contains(name),
+            ContextExpression::Context(name) => context.names.contains_key(name),
             ContextExpression::Equals(key, value) => context
                 .attributes
                 .get(key)
-                .map(|actual| actual == value)
+                .map(|(actual, _)| actual == value)
                 .unwrap_or(false),
             ContextExpression::Not(inner) => !inner.evaluate(context),
             ContextExpression::And(left, right) => {
@@ -93,6 +96,34 @@ impl ContextExpression {
             ContextExpression::And(left, right) | ContextExpression::Or(left, right) => {
                 left.collect_referenced_names(out);
                 right.collect_referenced_names(out);
+            }
+        }
+    }
+
+    /// How close to the focus the expression holds: the depth of the deepest
+    /// node whose context or attribute makes it true. Between two bindings of
+    /// the same key that are equally specific, the one that holds nearer the
+    /// focus wins: a list inside the app answers its own arrow keys.
+    pub(crate) fn depth(&self, context: &ActiveContext) -> usize {
+        match self {
+            ContextExpression::Context(name) => context.names.get(name).copied().unwrap_or(0),
+            ContextExpression::Equals(key, value) => context
+                .attributes
+                .get(key)
+                .filter(|(actual, _)| actual == value)
+                .map(|(_, depth)| *depth)
+                .unwrap_or(0),
+            ContextExpression::Not(_) => 0,
+            ContextExpression::And(left, right) => left.depth(context).max(right.depth(context)),
+            ContextExpression::Or(left, right) => {
+                let side = |expression: &ContextExpression| {
+                    if expression.evaluate(context) {
+                        expression.depth(context)
+                    } else {
+                        0
+                    }
+                };
+                side(left).max(side(right))
             }
         }
     }

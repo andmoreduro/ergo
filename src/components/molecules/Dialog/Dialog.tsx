@@ -1,16 +1,19 @@
 import {
     memo,
-    useEffect,
+    useId,
+    useMemo,
     useRef,
     type FormHTMLAttributes,
     type HTMLAttributes,
-    type KeyboardEvent,
     type ReactNode,
     type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { FocusableActionContext } from "../../../actions/contexts/FocusableActionContext";
+import { isBundledKeyFor } from "../../../actions/keyActions";
+import type { ActionHandler, ActionHandlerMap } from "../../../actions/runtime";
 import { Button } from "../../atoms/Button/Button";
-import { useFocusTrap } from "../../../hooks/useFocusTrap";
+import { focusableElements, useFocusTrap } from "../../../hooks/useFocusTrap";
 import styles from "./Dialog.module.css";
 
 export type DialogSize = "sm" | "md" | "lg" | "xl";
@@ -42,10 +45,8 @@ const shouldIgnoreDialogConfirm = (target: EventTarget | null): boolean => {
     return target.tagName === "TEXTAREA";
 };
 
-/** A key recorder inside the dialog owns Escape / Enter while it is focused. */
-const isKeyCaptureTarget = (target: EventTarget | null): boolean =>
-    target instanceof Element &&
-    Boolean(target.closest('[data-ergo-key-capture="true"]'));
+/** Every dialog is a `dialog` context, whatever its caller wraps it in. */
+const DIALOG_CONTEXTS = ["dialog"];
 
 type DialogPanelProps = {
     title: string;
@@ -95,53 +96,81 @@ export const Dialog = memo((props: DialogProps) => {
     confirmRef.current = confirmAction;
 
     useFocusTrap(panelRef);
+    const contextId = `dialog-${useId()}`;
 
     const dismissViaBackdrop =
         onBackdropClick ?? cancelAction?.onClick ?? confirmAction?.onClick;
 
-    useEffect(() => {
-        // Native listener on `document`, so this is the DOM event, not React's.
-        const onKeyDown = (event: globalThis.KeyboardEvent) => {
-            if (isKeyCaptureTarget(event.target)) {
-                return;
-            }
-            if (event.key === "Escape") {
-                const cancel = cancelRef.current;
-                const confirm = confirmRef.current;
-                const handler = cancel?.onClick ?? confirm?.onClick;
-                if (!handler) {
-                    return;
+    // What the dialog does with the actions that reach it. Read through refs,
+    // so the handlers stay the same object while the dialog is open.
+    const handlers = useMemo<ActionHandlerMap>(() => {
+        // Tab stays inside the dialog: at either end it wraps around, and in
+        // between the webview's own focus order does the step.
+        const stepFocus =
+            (actionId: "core::FocusNext" | "core::FocusPrevious"): ActionHandler =>
+            (_invocation, trigger) => {
+                const container = panelRef.current;
+                if (!container) {
+                    return false;
                 }
-                event.preventDefault();
-                event.stopPropagation();
+                const elements = focusableElements(container);
+                if (elements.length === 0) {
+                    return true;
+                }
+                const backward = actionId === "core::FocusPrevious";
+                const current = document.activeElement;
+                const index = elements.indexOf(current as HTMLElement);
+                const inside = container.contains(current);
+                const atEnd = backward ? index === 0 : index === elements.length - 1;
+
+                if (inside && !atEnd && trigger && isBundledKeyFor(actionId, trigger.event)) {
+                    return "native";
+                }
+                if (!inside || atEnd) {
+                    elements[backward ? elements.length - 1 : 0]?.focus();
+                    return true;
+                }
+                elements[Math.max(0, index) + (backward ? -1 : 1)]?.focus();
+                return true;
+            };
+
+        return {
+            "core::Cancel": () => {
+                const handler = cancelRef.current?.onClick ?? confirmRef.current?.onClick;
+                if (!handler) {
+                    return false;
+                }
                 handler();
-                return;
-            }
-            if (event.key !== "Enter" || event.defaultPrevented) {
-                return;
-            }
-            if (!(event.ctrlKey || event.metaKey)) {
-                return;
-            }
-            if (shouldIgnoreDialogConfirm(event.target)) {
-                return;
-            }
-            const confirm = confirmRef.current;
-            const cancel = cancelRef.current;
-            if (as === "form" && confirm?.type === "submit") {
-                return;
-            }
-            const handler = confirm?.onClick ?? cancel?.onClick;
-            if (!handler) {
-                return;
-            }
-            event.preventDefault();
-            event.stopPropagation();
-            handler();
-            return;
+                return true;
+            },
+            "dialog::Confirm": (_invocation, trigger) => {
+                // In a multi-line field the key belongs to the text.
+                if (shouldIgnoreDialogConfirm(trigger?.event.target ?? null)) {
+                    return false;
+                }
+                const confirm = confirmRef.current;
+                const panel = panelRef.current;
+                if (as === "form" && confirm?.type === "submit") {
+                    if (panel instanceof HTMLFormElement) {
+                        panel.requestSubmit();
+                    }
+                    return true;
+                }
+                const handler = confirm?.onClick ?? cancelRef.current?.onClick;
+                if (!handler) {
+                    return false;
+                }
+                handler();
+                return true;
+            },
+            // A form is confirmed with `dialog::Confirm` only: a plain Enter in
+            // one of its fields or on one of its buttons does not submit it.
+            "core::Confirm": (_invocation, trigger) =>
+                as === "form" &&
+                !(trigger?.event.target instanceof HTMLTextAreaElement),
+            "core::FocusNext": stepFocus("core::FocusNext"),
+            "core::FocusPrevious": stepFocus("core::FocusPrevious"),
         };
-        document.addEventListener("keydown", onKeyDown, true);
-        return () => document.removeEventListener("keydown", onKeyDown, true);
     }, [as]);
 
     const panelClassName = [styles.panel, sizeClass[size]].join(" ");
@@ -197,33 +226,6 @@ export const Dialog = memo((props: DialogProps) => {
         </>
     );
 
-    const handleFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-        if (event.key !== "Enter" || event.defaultPrevented) {
-            return;
-        }
-        if (!(event.ctrlKey || event.metaKey)) {
-            if (!(event.target instanceof HTMLTextAreaElement)) {
-                event.preventDefault();
-            }
-            return;
-        }
-        if (shouldIgnoreDialogConfirm(event.target)) {
-            return;
-        }
-        event.preventDefault();
-        const confirm = confirmRef.current;
-        const cancel = cancelRef.current;
-        if (as === "form" && confirm?.type === "submit") {
-            const panel = panelRef.current;
-            if (panel instanceof HTMLFormElement) {
-                panel.requestSubmit();
-            }
-            return;
-        }
-        const handler = confirm?.onClick ?? cancel?.onClick;
-        handler?.();
-    };
-
     const panel =
         as === "form" ? (
             <form
@@ -232,7 +234,6 @@ export const Dialog = memo((props: DialogProps) => {
                 aria-modal="true"
                 className={panelClassName}
                 role="dialog"
-                onKeyDown={handleFormKeyDown}
                 {...(panelProps as FormHTMLAttributes<HTMLFormElement>)}
             >
                 {panelChildren}
@@ -255,21 +256,29 @@ export const Dialog = memo((props: DialogProps) => {
     // the columns' `contain: layout` makes them the containing block of any
     // `position: fixed` descendant. React events still bubble through the
     // component tree, so action contexts resolve as before.
-    return createPortal(
-        <div
-            className={styles.backdrop}
-            role="presentation"
-            style={{ zIndex }}
-            onClick={dismissViaBackdrop}
+    return (
+        <FocusableActionContext
+            id={contextId}
+            contexts={DIALOG_CONTEXTS}
+            handlers={handlers}
         >
-            <div
-                className={styles.backdropShell}
-                onClick={(event) => event.stopPropagation()}
-            >
-                {panel}
-            </div>
-        </div>,
-        document.body,
+            {createPortal(
+                <div
+                    className={styles.backdrop}
+                    role="presentation"
+                    style={{ zIndex }}
+                    onClick={dismissViaBackdrop}
+                >
+                    <div
+                        className={styles.backdropShell}
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        {panel}
+                    </div>
+                </div>,
+                document.body,
+            )}
+        </FocusableActionContext>
     );
 });
 

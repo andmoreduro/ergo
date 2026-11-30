@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import { TwoLineListPickerItem } from "../../molecules/TwoLineListPickerItem/TwoLineListPickerItem";
 import { Dialog } from "../../molecules/Dialog/Dialog";
 import { moveReferenceHighlight } from "../InsertReferenceDialog/insertReferenceListKeyboard";
@@ -49,43 +50,34 @@ export const OpenRecentProjectsDialog = ({
         }
     };
 
-    const handleListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    const moveHighlight = (step: 1 | -1): boolean => {
         if (recentProjects.length === 0) {
-            return;
+            return false;
         }
-
-        switch (event.key) {
-            case "ArrowDown":
-                event.preventDefault();
-                setHighlightedIndex((current) =>
-                    moveReferenceHighlight(current, 1, recentProjects.length),
-                );
-                break;
-            case "ArrowUp":
-                event.preventDefault();
-                setHighlightedIndex((current) =>
-                    moveReferenceHighlight(current, -1, recentProjects.length),
-                );
-                break;
-            case "Tab":
-                event.preventDefault();
-                setHighlightedIndex((current) =>
-                    moveReferenceHighlight(
-                        current,
-                        event.shiftKey ? -1 : 1,
-                        recentProjects.length,
-                    ),
-                );
-                break;
-            case "Enter":
-                event.preventDefault();
-                event.stopPropagation();
-                pickHighlighted();
-                break;
-            default:
-                break;
-        }
+        setHighlightedIndex((current) =>
+            moveReferenceHighlight(current, step, recentProjects.length),
+        );
+        return true;
     };
+
+    // The list of projects: the arrows and Tab walk it, confirming opens the
+    // highlighted one.
+    const listActions = useActionSurface(
+        {
+            "menu::SelectNext": () => moveHighlight(1),
+            "menu::SelectPrevious": () => moveHighlight(-1),
+            "core::FocusNext": () => moveHighlight(1),
+            "core::FocusPrevious": () => moveHighlight(-1),
+            "menu::Confirm": () => {
+                if (recentProjects.length === 0) {
+                    return false;
+                }
+                pickHighlighted();
+                return true;
+            },
+        },
+        { contexts: ["menu"] },
+    );
 
     const activeOptionId =
         recentProjects.length > 0
@@ -112,7 +104,7 @@ export const OpenRecentProjectsDialog = ({
                     aria-labelledby={titleId}
                     aria-activedescendant={activeOptionId}
                     tabIndex={0}
-                    onKeyDown={handleListKeyDown}
+                    {...listActions}
                 >
                     {recentProjects.map((path, index) => {
                         const labels = twoLineLabelsForProjectPath(path);

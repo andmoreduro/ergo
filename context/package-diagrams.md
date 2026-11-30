@@ -9,6 +9,7 @@ flowchart TB
         SettingsFe[settings/]
         Hooks[hooks/]
         Workers[workers/]
+        ActionsFe[actions/]
         TauriApi[api/tauri]
         Bindings[bindings generated]
     end
@@ -16,7 +17,11 @@ flowchart TB
         WasmBindgen[wasm_bindgen API]
         WasmEngine[engine]
     end
+    subgraph KeymapWasm ["ergo-keymap-wasm"]
+        KeymapBindgen[wasm_bindgen API]
+    end
     subgraph CoreCrate ["ergo-core"]
+        ActionsCore[actions + keymap + contexts]
         Session[document_session]
         TypstSource[typst_source]
         PreviewPipe[preview pipeline]
@@ -28,9 +33,14 @@ flowchart TB
         Lib[lib + commands]
         ArchivePkg[archive]
         SettingsPkg[settings]
-        ActionsPkg[actions]
+        ActionsPkg[actions_commands]
     end
     AppRoot --> Hooks
+    AppRoot --> ActionsFe
+    ActionsFe == in-page calls ==> KeymapBindgen
+    KeymapBindgen --> ActionsCore
+    ActionsPkg --> ActionsCore
+    ActionsCore --> CoreSettings
     AppRoot --> SettingsFe
     SettingsFe --> TauriApi
     Hooks --> Workers
@@ -67,6 +77,8 @@ flowchart TB
 - `typst_source/` owns canonical Typst materialization: `lib.typ`, project page/text settings, per-element fragments, references, source-map field formatting, fragment hashing inputs, and low-level Typst literal formatting.
 - `document_session*` owns AST snapshot/event orchestration, incremental fragment cache checks, project source layout assembly, and VFS writes.
 - `archive` packs the backend VFS and asks `ergo-core` for template and document dependency package files; `compiler` commands handle font loading, source writes, and `write_bytes_to_path`.
-- `actions*` owns catalog, context expressions, keymap validation, and per-window sequence state.
+- `ergo-core` owns the action system that is not UI: `action_catalog` (catalog, palette exclusions), `action_context` (context expressions, specificity and nearness to the focus), `action_keymap` (binding identity, effective bindings, validation), `actions` (the resolver and per-window sequence state) and `action_types` (IPC DTOs). The Tauri shell's `actions_commands` exposes the catalog, validation and palette availability over IPC; it does not resolve keys.
+- `ergo-keymap-wasm` is the resolver of `ergo-core` behind a `wasm_bindgen` API (JSON in, JSON out), built by `wasm-pack` into the generated `src/wasm-keymap/`. Nothing else depends on it.
+- `src/actions/` is the frontend action runtime: `runtime` (the one key listener, the context tree, dispatch), `keyResolver` (the resolver as the runtime sees it) and `wasmKeyResolver` (its loader, imported only by the entry point), `actionSurfaces` (surfaces and overlays: handlers and context names anchored to elements), `keyActions` (the `core` key actions: their bundled keys, their delivery as key events, their explicit implementation). Components declare what they do with an action through `actionSurfaces` or a context provider; they never listen to keys.
 - `editing_commands` is the only module that asks the webview to run an editing command of its own (cut, copy, paste); it holds the per-platform call and the `run_editing_command` IPC command. On the frontend, `editor/nativeChordGuards` names the chords whose webview default the action runtime suppresses before resolution.
 - IPC DTO crates export via `ts-rs` into `src/bindings/`; frontend must not hand-maintain binding mirrors or consume generated files from crate-local paths.

@@ -8,8 +8,8 @@ import {
     getBodyAstDispatch,
 } from "./activeView";
 import { selectCurrentElement } from "./bodySelection";
-import { enterLockedWholeBlock, runBodyNavigate } from "./bodyTableCommands";
-import { handleTableCellBoundaryArrow } from "./table/tableCellBoundary";
+import { enterLockedWholeBlock } from "./bodyTableCommands";
+import { editorKeyActionHandlers } from "./editorKeyActions";
 import {
     isActiveTableCellEditing,
     TABLE_CELL_FORBIDDEN_ACTION_IDS,
@@ -39,16 +39,6 @@ const withBodyView = (
     };
 };
 
-const NAV_KEY: Record<
-    "left" | "right" | "up" | "down",
-    "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown"
-> = {
-    left: "ArrowLeft",
-    right: "ArrowRight",
-    up: "ArrowUp",
-    down: "ArrowDown",
-};
-
 const withActiveTableCellEditor = (
     run: (view: NonNullable<ReturnType<typeof getActiveTableCellEditor>>) => boolean,
 ): (() => boolean) => {
@@ -69,33 +59,6 @@ const withActiveTableCellEditor = (
 
 const withTableCellMove = (direction: TableCellDirection): (() => boolean) =>
     withActiveTableCellEditor((view) => moveTableCellSelection(view, direction));
-
-const withBodyNavigate = (
-    direction: "left" | "right" | "up" | "down",
-): (() => boolean) => {
-    return () => {
-        if (isActiveTableCellEditing()) {
-            const cellView = getActiveTableCellEditor();
-            if (!cellView) {
-                return true;
-            }
-            if (
-                handleTableCellBoundaryArrow(cellView, {
-                    key: NAV_KEY[direction],
-                    altKey: false,
-                    ctrlKey: true,
-                    metaKey: false,
-                    shiftKey: false,
-                })
-            ) {
-                cellView.focus();
-                return true;
-            }
-            return false;
-        }
-        return withBodyView((view) => runBodyNavigate(view, direction))();
-    };
-};
 
 const bodyInsertHandler =
     (deps: BodyEditorInsertDeps, elementType: ElementType) =>
@@ -133,6 +96,7 @@ export const bodyEditorActionHandlers = (
 ): ActionHandlerMap => ({
     ...insertHandlers(deps),
     ...tableCellForbiddenHandlers(),
+    ...editorKeyActionHandlers(),
     "editor::SelectCurrentElement": withBodyView((view) =>
         selectCurrentElement(view.state, view.dispatch.bind(view)),
     ),
@@ -143,17 +107,6 @@ export const bodyEditorActionHandlers = (
         }
         return enterLockedWholeBlock(view);
     },
-    // editor::Tab is NOT registered here. Body Tab is handled synchronously in
-    // the runtime capture phase (runtime.tsx) via runBodyTab, before the async
-    // action resolver runs. Registering it here would be dead code — if the
-    // capture phase's runBodyTab returned false, re-running it here returns
-    // false too. Field-navigation Tab (Ctrl+Shift+Tab / Ctrl+Tab) is handled
-    // in the editor context (Editor.tsx), which fires when the body context
-    // is not focused.
-    "editor::BodyNavigateLeft": withBodyNavigate("left"),
-    "editor::BodyNavigateRight": withBodyNavigate("right"),
-    "editor::BodyNavigateUp": withBodyNavigate("up"),
-    "editor::BodyNavigateDown": withBodyNavigate("down"),
     "editor::MoveTableCellLeft": withTableCellMove("left"),
     "editor::MoveTableCellRight": withTableCellMove("right"),
     "editor::MoveTableCellUp": withTableCellMove("up"),

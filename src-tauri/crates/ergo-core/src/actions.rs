@@ -8,7 +8,6 @@ use crate::ast::{
 use crate::ast::ActionId;
 use parking_lot::Mutex;
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
 
 const KEY_SEQUENCE_TIMEOUT_MS: u32 = 900;
 
@@ -50,28 +49,36 @@ impl ActionResolverState {
 struct PendingSequence {
     sequence: Vec<KeyStroke>,
     fallback: Option<ActionInvocation>,
-    expires_at: Instant,
+    /// On the caller's clock, in milliseconds (see `resolve_key_event_with_settings`).
+    expires_at_ms: u64,
 }
 
 #[derive(Debug, Clone)]
 struct MatchedBinding {
     binding: KeyBindingPreference,
-    specificity: usize,
+    /// Most terms first, then nearest to the focus (`ContextExpression::depth`).
+    rank: (usize, usize),
 }
 
+/// Resolves one key press against the effective keymap in the context of
+/// `context_snapshot`. `now_ms` is the caller's monotonic clock in milliseconds:
+/// the resolver runs inside the page as WebAssembly, where the standard clock
+/// does not exist, and only compares it with the instants it was given before
+/// (a pending multi-stroke sequence expires `KEY_SEQUENCE_TIMEOUT_MS` later).
 pub fn resolve_key_event_with_settings(
     state: &ActionResolverState,
     settings: &KeymapSettings,
     event: LogicalKeyEvent,
     context_snapshot: ActionContextSnapshot,
+    now_ms: u64,
 ) -> ActionResolution {
     let stroke = normalize_logical_event(&event);
-    let now = Instant::now();
+    let expires_at_ms = now_ms + u64::from(KEY_SEQUENCE_TIMEOUT_MS);
     let pending = {
         let mut pending_by_window = state.pending.lock();
         pending_by_window
             .remove(&event.window_id)
-            .filter(|pending| pending.expires_at > now)
+            .filter(|pending| pending.expires_at_ms > now_ms)
     };
 
     let mut sequence = pending
@@ -95,7 +102,7 @@ pub fn resolve_key_event_with_settings(
                 PendingSequence {
                     sequence: sequence.clone(),
                     fallback: Some(invocation_from_binding(&exact.binding)),
-                    expires_at: now + Duration::from_millis(u64::from(KEY_SEQUENCE_TIMEOUT_MS)),
+                    expires_at_ms,
                 },
             );
 
@@ -114,7 +121,7 @@ pub fn resolve_key_event_with_settings(
                 PendingSequence {
                     sequence: sequence.clone(),
                     fallback: pending.and_then(|pending| pending.fallback),
-                    expires_at: now + Duration::from_millis(u64::from(KEY_SEQUENCE_TIMEOUT_MS)),
+                    expires_at_ms,
                 },
             );
 
@@ -125,8 +132,28 @@ pub fn resolve_key_event_with_settings(
             }
         }
         (None, false) if pending.is_some() => ActionResolution::Cancelled,
+        (None, false) if bundled_binding_applies(settings, &sequence, &active_context) => {
+            ActionResolution::Unbound
+        }
         (None, false) => ActionResolution::NoMatch,
     }
+}
+
+/// Whether the bundled keymap binds `sequence` in `active_context`. When the
+/// effective keymap has no match for it, the active profile unbound that
+/// binding or moved its action to other keys, and the key must do nothing:
+/// otherwise the surface under it would still act on the key by itself.
+fn bundled_binding_applies(
+    settings: &KeymapSettings,
+    sequence: &[KeyStroke],
+    active_context: &ActiveContext,
+) -> bool {
+    settings.keymap_bindings.iter().any(|binding| {
+        binding.sequence == sequence
+            && parse_context_expression(&binding.context)
+                .map(|expression| expression.evaluate(active_context))
+                .unwrap_or(false)
+    })
 }
 
 /// For every catalog action: is it offered in `context_snapshot` (its default
@@ -152,11 +179,14 @@ pub fn action_availability_with_settings(
                 .filter(|binding| binding.action_id == descriptor.id && !binding.sequence.is_empty())
                 .filter_map(|binding| {
                     let expression = parse_context_expression(&binding.context).ok()?;
-                    expression
-                        .evaluate(&active_context)
-                        .then(|| (expression.specificity(), binding.sequence.clone()))
+                    expression.evaluate(&active_context).then(|| {
+                        (
+                            (expression.specificity(), expression.depth(&active_context)),
+                            binding.sequence.clone(),
+                        )
+                    })
                 })
-                .max_by_key(|(specificity, _)| *specificity)
+                .max_by_key(|(rank, _)| *rank)
                 .map(|(_, sequence)| sequence);
             ActionAvailability {
                 id: descriptor.id,
@@ -207,7 +237,7 @@ fn matching_bindings(
             if expression.evaluate(active_context) {
                 Some(MatchedBinding {
                     binding: binding.clone(),
-                    specificity: expression.specificity(),
+                    rank: (expression.specificity(), expression.depth(active_context)),
                 })
             } else {
                 None
@@ -220,7 +250,7 @@ fn choose_best_exact(bindings: &[MatchedBinding], length: usize) -> Option<Match
     bindings
         .iter()
         .filter(|binding| binding.binding.sequence.len() == length)
-        .max_by_key(|binding| binding.specificity)
+        .max_by_key(|binding| binding.rank)
         .cloned()
 }
 
@@ -229,6 +259,17 @@ mod tests {
     use super::*;
     use crate::ast::parse_key_sequence;
     use std::collections::HashSet;
+
+    /// Every press at the same instant: sequences never expire between strokes.
+    fn resolve_at_zero(
+        state: &ActionResolverState,
+        settings: &KeymapSettings,
+        event: LogicalKeyEvent,
+        context_snapshot: ActionContextSnapshot,
+    ) -> ActionResolution {
+        resolve_key_event_with_settings(state, settings, event, context_snapshot, 0)
+    }
+
 
     fn snapshot(focused_context_id: &str, nodes: Vec<ActionContextNode>) -> ActionContextSnapshot {
         ActionContextSnapshot {
@@ -282,16 +323,64 @@ mod tests {
     fn parses_context_expressions_with_boolean_operators_and_equality() {
         let expression =
             parse_context_expression("workspace && !input && element.kind == \"Heading\"").unwrap();
-        let active = ActiveContext {
-            names: HashSet::from([
-                "app".to_string(),
-                "workspace".to_string(),
-                "element".to_string(),
-            ]),
-            attributes: HashMap::from([("element.kind".to_string(), "Heading".to_string())]),
-        };
+        let active = ActiveContext::from_snapshot(&snapshot(
+            "element",
+            vec![
+                node("app", None, &["app", "workspace"], &[]),
+                node("element", Some("app"), &["element"], &[("element.kind", "Heading")]),
+            ],
+        ));
 
         assert!(expression.evaluate(&active));
+    }
+
+    /// A list inside the app answers its own arrow keys: two bindings of one
+    /// key, equally specific, and the one that holds nearer the focus wins
+    /// whatever their order in the keymap.
+    #[test]
+    fn equally_specific_bindings_resolve_to_the_one_nearest_the_focus() {
+        let generic = binding(ActionId::CoreMoveDown, "app", "arrowdown");
+        let list = binding(ActionId::MenuSelectNext, "menu", "arrowdown");
+        let event = || LogicalKeyEvent {
+            window_id: "main".to_string(),
+            key: "ArrowDown".to_string(),
+            modifiers: vec![],
+        };
+        let in_list = || {
+            snapshot(
+                "list",
+                vec![
+                    node("app", None, &["app"], &[]),
+                    node("dialog", Some("app"), &["dialog"], &[]),
+                    node("list", Some("dialog"), &["menu"], &[]),
+                ],
+            )
+        };
+
+        for keymap_bindings in [
+            vec![generic.clone(), list.clone()],
+            vec![list.clone(), generic.clone()],
+        ] {
+            let settings = KeymapSettings {
+                keymap_bindings,
+                ..Default::default()
+            };
+            let state = ActionResolverState::default();
+
+            match resolve_at_zero(&state, &settings, event(), in_list()) {
+                ActionResolution::Matched { invocation } => {
+                    assert_eq!(invocation.id, ActionId::MenuSelectNext)
+                }
+                other => panic!("the list did not take its arrow key: {other:?}"),
+            }
+            let outside = snapshot("app", vec![node("app", None, &["app"], &[])]);
+            match resolve_at_zero(&state, &settings, event(), outside) {
+                ActionResolution::Matched { invocation } => {
+                    assert_eq!(invocation.id, ActionId::CoreMoveDown)
+                }
+                other => panic!("the generic binding did not resolve: {other:?}"),
+            }
+        }
     }
 
     #[test]
@@ -309,7 +398,7 @@ mod tests {
         };
         let state = ActionResolverState::default();
 
-        let resolution = resolve_key_event_with_settings(
+        let resolution = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -345,7 +434,7 @@ mod tests {
         };
         let state = ActionResolverState::default();
 
-        let resolution = resolve_key_event_with_settings(
+        let resolution = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -382,7 +471,7 @@ mod tests {
         let state = ActionResolverState::default();
         let context = snapshot("app", vec![node("app", None, &["app"], &[])]);
 
-        let first = resolve_key_event_with_settings(
+        let first = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -392,7 +481,7 @@ mod tests {
             },
             context.clone(),
         );
-        let second = resolve_key_event_with_settings(
+        let second = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -428,7 +517,7 @@ mod tests {
         };
         let state = ActionResolverState::default();
 
-        let resolution = resolve_key_event_with_settings(
+        let resolution = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -466,7 +555,7 @@ mod tests {
         let state = ActionResolverState::default();
         let context = snapshot("app", vec![node("app", None, &["app"], &[])]);
 
-        let first = resolve_key_event_with_settings(
+        let first = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -475,15 +564,6 @@ mod tests {
                 modifiers: vec![KeyModifier::Control],
             },
             context.clone(),
-        );
-
-        state.pending.lock().insert(
-            "main".to_string(),
-            PendingSequence {
-                sequence: parse_key_sequence("Ctrl+O").unwrap(),
-                fallback: None,
-                expires_at: Instant::now() - Duration::from_millis(1),
-            },
         );
 
         let second = resolve_key_event_with_settings(
@@ -495,6 +575,7 @@ mod tests {
                 modifiers: vec![KeyModifier::Control],
             },
             context,
+            u64::from(KEY_SEQUENCE_TIMEOUT_MS) + 1,
         );
 
         assert!(matches!(first, ActionResolution::PendingSequence { .. }));
@@ -517,7 +598,7 @@ mod tests {
             ..Default::default()
         };
         let state = ActionResolverState::default();
-        let resolution = resolve_key_event_with_settings(
+        let resolution = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -559,7 +640,7 @@ mod tests {
             ..Default::default()
         };
         let state = ActionResolverState::default();
-        let resolution = resolve_key_event_with_settings(
+        let resolution = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -611,7 +692,7 @@ mod tests {
             ..Default::default()
         };
         let state = ActionResolverState::default();
-        let resolution = resolve_key_event_with_settings(
+        let resolution = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -669,7 +750,7 @@ mod tests {
             ..Default::default()
         };
         let state = ActionResolverState::default();
-        let resolution = resolve_key_event_with_settings(
+        let resolution = resolve_at_zero(
             &state,
             &settings,
             LogicalKeyEvent {
@@ -709,7 +790,7 @@ mod tests {
     }
 
     fn bundled_keymap() -> KeymapSettings {
-        serde_json::from_str(include_str!("../defaults/default_keymap.json"))
+        serde_json::from_str(include_str!("../../../defaults/default_keymap.json"))
             .expect("default keymap parses")
     }
 
@@ -738,7 +819,7 @@ mod tests {
                 key: level.to_string(),
                 modifiers: vec![KeyModifier::Control, KeyModifier::Alt, KeyModifier::Shift],
             };
-            match resolve_key_event_with_settings(&state, &settings, event, workspace_editor_snapshot()) {
+            match resolve_at_zero(&state, &settings, event, workspace_editor_snapshot()) {
                 ActionResolution::Matched { invocation } => {
                     assert_eq!(invocation.id, ActionId::EditorInsertHeading);
                     assert_eq!(invocation.payload, Some(serde_json::json!({ "level": level })));
@@ -753,7 +834,7 @@ mod tests {
                 key: key.to_string(),
                 modifiers: vec![KeyModifier::Control],
             };
-            match resolve_key_event_with_settings(&state, &settings, event, workspace_editor_snapshot()) {
+            match resolve_at_zero(&state, &settings, event, workspace_editor_snapshot()) {
                 ActionResolution::Matched { invocation } => assert_eq!(invocation.id, ActionId::ViewZoomIn),
                 other => panic!("Ctrl+{key} did not match: {other:?}"),
             }

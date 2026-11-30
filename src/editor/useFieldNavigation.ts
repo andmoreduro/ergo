@@ -183,55 +183,6 @@ export const useFieldNavigation = (
         [focusNextField],
     );
 
-    const handleAdvanceKeyDown = useCallback(
-        (
-            event: {
-                key: string;
-                ctrlKey: boolean;
-                metaKey?: boolean;
-                shiftKey: boolean;
-                preventDefault: () => void;
-            },
-            currentFieldId: string | null,
-        ) => {
-            const isShiftTab = event.key === "Tab" && event.shiftKey;
-            const isTab = event.key === "Tab" && !event.shiftKey;
-            const isCtrlTab =
-                event.key === "Tab" &&
-                (event.ctrlKey || event.metaKey) &&
-                !event.shiftKey;
-            const isCtrlEnter =
-                event.key === "Enter" && event.ctrlKey && !event.shiftKey;
-
-            if (isCtrlTab) {
-                event.preventDefault();
-                restoreLastBodyFocus();
-                return true;
-            }
-
-            if (isShiftTab) {
-                event.preventDefault();
-                focusPreviousField(currentFieldId);
-                return true;
-            }
-
-            if (isTab) {
-                event.preventDefault();
-                focusNextField(currentFieldId);
-                return true;
-            }
-
-            if (isCtrlEnter) {
-                event.preventDefault();
-                handleFieldAdvance(currentFieldId);
-                return true;
-            }
-
-            return false;
-        },
-        [focusNextField, focusPreviousField, handleFieldAdvance, restoreLastBodyFocus],
-    );
-
     // Memoized so the EditorNavigation context value stays referentially stable
     // across renders (every member is a stable useCallback) — consumers don't
     // re-render just because the host re-rendered.
@@ -245,7 +196,6 @@ export const useFieldNavigation = (
             restoreLastBodyFocus,
             removeContentElement,
             handleFieldAdvance,
-            handleAdvanceKeyDown,
         }),
         [
             focusField,
@@ -256,7 +206,6 @@ export const useFieldNavigation = (
             restoreLastBodyFocus,
             removeContentElement,
             handleFieldAdvance,
-            handleAdvanceKeyDown,
         ],
     );
 };

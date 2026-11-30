@@ -1,3 +1,4 @@
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import { memo, useMemo, useState } from "react";
 
 import { Delete24Regular } from "@fluentui/react-icons";
@@ -377,6 +378,18 @@ export const SidebarBibliographyPanel = memo(
             : m.bibliography_lookup();
         const canRunLookup = !lookup.loading && lookup.query.trim().length > 0;
 
+        // Inside the manual form confirming the field would submit the form
+        // (save the entry); there it runs the lookup instead.
+        const lookupFieldActions = useActionSurface({
+            "core::Confirm": () => {
+                if (isLookupPhase) {
+                    return false;
+                }
+                runLookup();
+                return true;
+            },
+        });
+
         const lookupQueryInput = draft ? (
             <TextInput
                 fullWidth
@@ -387,18 +400,7 @@ export const SidebarBibliographyPanel = memo(
                 onChange={(event) => {
                     updateLookup({ query: event.target.value, error: null });
                 }}
-                onKeyDown={
-                    isLookupPhase
-                        ? undefined
-                        : (event) => {
-                              // Inside the manual form Enter would submit (save);
-                              // route it to the lookup instead.
-                              if (event.key === "Enter") {
-                                  event.preventDefault();
-                                  runLookup();
-                              }
-                          }
-                }
+                {...lookupFieldActions}
             />
         ) : null;
 

@@ -3,7 +3,6 @@ import {
     useLayoutEffect,
     useRef,
     useState,
-    type KeyboardEvent,
     type RefCallback,
 } from "react";
 import type { RichText } from "../../../bindings/RichText";
@@ -25,7 +24,7 @@ import {
     normalizeSimpleListContentItem,
 } from "../../../editor/simpleListContent";
 import { normalizeEditableText, normalizeRichTextContent } from "../../../editor/textInput";
-import { useEditorNavigation } from "../../../editor/EditorNavigationContext";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import { placeCaretAtEnd } from "../../../richText/richText";
 import styles from "./SimpleListField.module.css";
 
@@ -95,7 +94,19 @@ const InlineStringEntry = ({
         elementId: projectInputElementId,
         fieldId,
     });
-    const { handleAdvanceKeyDown } = useEditorNavigation();
+    // Confirming an entry goes on to the next one; deleting backward in an
+    // empty entry removes it.
+    const entryActions = useActionSurface({
+        "core::Confirm": () => onEnter(),
+        "editor::AdvanceField": () => onEnter(),
+        "core::DeleteBackward": () => {
+            if (value.length !== 0) {
+                return false;
+            }
+            onRemove();
+            return true;
+        },
+    });
 
     return (
         <span className={`${styles.chip} ${styles.chipCommitted}`}>
@@ -117,24 +128,7 @@ const InlineStringEntry = ({
                 onChange={(event) =>
                     onChange(normalizeEditableText(event.target.value))
                 }
-                onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.shiftKey) {
-                        event.preventDefault();
-                        onEnter();
-                        return;
-                    }
-
-                    if (
-                        event.key === "Backspace" &&
-                        value.length === 0
-                    ) {
-                        event.preventDefault();
-                        onRemove();
-                        return;
-                    }
-
-                    handleAdvanceKeyDown(event, fieldId);
-                }}
+                {...entryActions}
             />
         </span>
     );
@@ -162,7 +156,17 @@ const InlineContentEntry = ({
         elementId: projectInputElementId,
         fieldId,
     });
-    const { handleAdvanceKeyDown } = useEditorNavigation();
+    const entryActions = useActionSurface({
+        "core::Confirm": () => onEnter(),
+        "editor::AdvanceField": () => onEnter(),
+        "core::DeleteBackward": () => {
+            if (!isSimpleListContentEmpty(content)) {
+                return false;
+            }
+            onRemove();
+            return true;
+        },
+    });
 
     return (
         <span className={`${styles.chip} ${styles.chipCommitted}`}>
@@ -186,24 +190,7 @@ const InlineContentEntry = ({
                     onChange={(next) =>
                         onChange(normalizeSimpleListContentItem(next))
                     }
-                    onKeyDown={(event) => {
-                        if (event.key === "Enter" && !event.shiftKey) {
-                            event.preventDefault();
-                            onEnter();
-                            return;
-                        }
-
-                        if (
-                            event.key === "Backspace" &&
-                            isSimpleListContentEmpty(content)
-                        ) {
-                            event.preventDefault();
-                            onRemove();
-                            return;
-                        }
-
-                        handleAdvanceKeyDown(event, fieldId);
-                    }}
+                    actions={entryActions}
                 />
             </div>
         </span>
@@ -226,7 +213,6 @@ const SimpleListStringField = ({
     const pendingFocusIndexRef = useRef<number | null>(null);
     const pendingFocusComposerRef = useRef(false);
     const composerBootstrappingRef = useRef(false);
-    const { handleAdvanceKeyDown } = useEditorNavigation();
 
     const composerFieldId = simpleListComposerFieldId(path);
     const composeBinding = useEditorFieldBinding<InlineTextInputElement>({
@@ -321,31 +307,23 @@ const SimpleListStringField = ({
         focusComposerAfterListChange();
     }, [focusComposerAfterListChange, items, onChange]);
 
-    const handleComposeKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onAdvance?.();
-            return;
-        }
-
-        if (event.key === "Backspace") {
-            event.preventDefault();
-            removeLastItem();
-            return;
-        }
-
-        if (
-            event.key === "ArrowLeft" &&
-            event.currentTarget.selectionStart === 0 &&
-            items.length > 0
-        ) {
-            event.preventDefault();
+    // The composer holds no text of its own: confirming it leaves the list,
+    // deleting backward removes the last entry and the left arrow goes into it.
+    const composeActions = useActionSurface({
+        "core::Confirm": () => onAdvance?.(),
+        "editor::AdvanceField": () => onAdvance?.(),
+        "core::DeleteBackward": () => removeLastItem(),
+        "core::MoveLeft": () => {
+            if (
+                composeInputRef.current?.selectionStart !== 0 ||
+                items.length === 0
+            ) {
+                return false;
+            }
             focusEntry(items.length - 1);
-            return;
-        }
-
-        handleAdvanceKeyDown(event, composerFieldId);
-    };
+            return true;
+        },
+    });
 
     return (
         <div className={styles.field}>
@@ -385,7 +363,7 @@ const SimpleListStringField = ({
                     type="text"
                     value=""
                     onChange={(event) => bootstrapNewEntry(event.target.value)}
-                    onKeyDown={handleComposeKeyDown}
+                    {...composeActions}
                 />
             </div>
         </div>
@@ -409,7 +387,6 @@ const SimpleListContentField = ({
     const pendingFocusIndexRef = useRef<number | null>(null);
     const pendingFocusComposerRef = useRef(false);
     const composerBootstrappingRef = useRef(false);
-    const { handleAdvanceKeyDown } = useEditorNavigation();
 
     const composerFieldId = simpleListComposerFieldId(path);
     const composeBinding = useEditorFieldBinding<HTMLDivElement>({
@@ -500,21 +477,11 @@ const SimpleListContentField = ({
         focusComposerAfterListChange();
     }, [focusComposerAfterListChange, items, onChange]);
 
-    const handleComposeKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onAdvance?.();
-            return;
-        }
-
-        if (event.key === "Backspace") {
-            event.preventDefault();
-            removeLastItem();
-            return;
-        }
-
-        handleAdvanceKeyDown(event, composerFieldId);
-    };
+    const composeActions = useActionSurface({
+        "core::Confirm": () => onAdvance?.(),
+        "editor::AdvanceField": () => onAdvance?.(),
+        "core::DeleteBackward": () => removeLastItem(),
+    });
 
     return (
         <div className={styles.field}>
@@ -558,7 +525,7 @@ const SimpleListContentField = ({
                             onChange={(next) => {
                                 bootstrapNewEntry(normalizeRichTextContent(next));
                             }}
-                            onKeyDown={handleComposeKeyDown}
+                            actions={composeActions}
                         />
                     </div>
                 </span>

@@ -47,4 +47,10 @@ export const editCommands = (deps: EditCommandDeps): Command[] => [
         scope: "global",
         run: () => deps.runEditingCommand("paste"),
     },
+    {
+        id: "edit::PasteAsPlainText",
+        label: m.action_edit_paste_as_plain_text(),
+        scope: "global",
+        run: () => deps.runEditingCommand("paste_as_plain_text"),
+    },
 ];

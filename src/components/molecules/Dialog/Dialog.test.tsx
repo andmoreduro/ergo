@@ -1,9 +1,16 @@
-import { describe, expect, it, vi, afterEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeAll } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { ActionRuntimeHarness } from "../../../test/ActionRuntimeHarness";
+import { installBundledKeyResolver } from "../../../test/bundledKeyResolver";
 import { Dialog } from "./Dialog";
 
+// Keys reach the dialog as the actions the bundled keymap resolves them to.
 describe("Dialog keyboard shortcuts", () => {
+    beforeAll(() => {
+        installBundledKeyResolver();
+    });
+
     let container: HTMLDivElement;
     let root: ReturnType<typeof createRoot>;
 
@@ -19,7 +26,11 @@ describe("Dialog keyboard shortcuts", () => {
         document.body.appendChild(container);
         root = createRoot(container);
         act(() => {
-            root.render(<Dialog {...props} />);
+            root.render(
+                <ActionRuntimeHarness>
+                    <Dialog {...props} />
+                </ActionRuntimeHarness>,
+            );
         });
     };
 

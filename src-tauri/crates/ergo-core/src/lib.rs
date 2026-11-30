@@ -1,7 +1,13 @@
+pub mod action_catalog;
+pub mod action_context;
+pub mod action_keymap;
+pub mod action_types;
+pub mod actions;
 pub mod ast;
 pub mod bundled_templates;
 pub mod compilation_types;
 pub mod compile_artifacts;
+pub mod context_glossary;
 pub mod core_errors;
 pub mod document_outline;
 pub mod document_resources;

@@ -3,7 +3,6 @@ import { equationSourceFieldId } from "../../../../editor/fieldIds";
 import { useDeferredTextCommit } from "../../../../editor/useDeferredTextCommit";
 import { useElementEnterInsertsParagraph } from "../../../../editor/useInsertParagraphAfterElement";
 import { normalizeEditableText } from "../../../../editor/textInput";
-import { useEditorNavigation } from "../../../../editor/EditorNavigationContext";
 import { useDocumentActions } from "../../../../state/DocumentContext";
 import { useEditorFieldBinding } from "../../../../state/EditorFieldRegistry";
 import { m } from "../../../../paraglide/messages.js";
@@ -21,10 +20,9 @@ export const EquationEditor = ({ element }: { element: EquationElement }) => {
     const { draft, setDraft, shouldCommit } = useDeferredTextCommit(
         element.latex_source,
     );
-    const handleEnterKey = useElementEnterInsertsParagraph(element.id);
+    const enterActions = useElementEnterInsertsParagraph(element.id);
     const fieldId = equationSourceFieldId(element.id);
     const sourceInputId = useId();
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const sourceField = useEditorFieldBinding<HTMLTextAreaElement>({
         elementId: element.id,
         fieldId,
@@ -82,12 +80,7 @@ export const EquationEditor = ({ element }: { element: EquationElement }) => {
                                         });
                                     }
                                 }}
-                                onKeyDown={(event) => {
-                                    if (handleAdvanceKeyDown(event, fieldId)) {
-                                        return;
-                                    }
-                                    handleEnterKey(event);
-                                }}
+                                {...enterActions}
                             />
                         </div>
                     </div>

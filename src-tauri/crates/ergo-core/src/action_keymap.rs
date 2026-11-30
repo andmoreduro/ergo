@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::action_context::{contexts_may_overlap, parse_context_expression};
 use crate::action_types::{KeymapConflict, KeymapValidationResult};
-use ergo_core::settings::{normalize_keymap_settings, KeyBindingPreference, KeymapSettings};
+use crate::settings::{normalize_keymap_settings, KeyBindingPreference, KeymapSettings};
 
 fn active_overrides(settings: &KeymapSettings) -> Vec<KeyBindingPreference> {
     if settings.profiles.is_empty() {
@@ -152,7 +152,7 @@ mod tests {
         }
 
         let default_keymap: KeymapSettings =
-            serde_json::from_str(include_str!("../defaults/default_keymap.json"))
+            serde_json::from_str(include_str!("../../../defaults/default_keymap.json"))
                 .expect("default keymap parses");
         for binding in &default_keymap.keymap_bindings {
             assert_known(&binding.context, &format!("keymap {}", binding.action_id));
@@ -172,7 +172,7 @@ mod tests {
     }
 
     use crate::ast::{parse_key_sequence, ActionId};
-    use ergo_core::settings::KeymapProfileRecord;
+    use crate::settings::KeymapProfileRecord;
 
     fn binding(action_id: ActionId, context: &str, keys: &str, payload: Option<serde_json::Value>) -> KeyBindingPreference {
         // `parse_key_sequence` cannot spell a literal "+" key; build it by hand.

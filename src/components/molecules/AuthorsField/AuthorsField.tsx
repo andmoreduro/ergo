@@ -14,6 +14,7 @@ import {
 import { normalizeEditableText } from "../../../editor/textInput";
 import { inputRichTextPlain } from "../../../editor/richTextMarks";
 import { useDeferredTextCommit } from "../../../editor/useDeferredTextCommit";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import { useEditorNavigation } from "../../../editor/EditorNavigationContext";
 import {
     listReferenceId,
@@ -176,7 +177,6 @@ const AuthorRow = ({
     onInsertBelow: () => void;
 }) => {
     const { dispatch } = useDocumentActions();
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const committedName = author.name ?? "";
     const { draft, setDraft, shouldCommit } = useDeferredTextCommit(committedName);
     const namePath = `/authors/${authorIndex}/name`;
@@ -206,6 +206,20 @@ const AuthorRow = ({
         ? author.titles.map(String)
         : [];
 
+    // Confirming the name commits it and adds an author below.
+    const nameActions = useActionSurface({
+        "core::Confirm": () => {
+            const normalized = normalizeEditableText(draft);
+            if (normalized !== committedName) {
+                dispatch({
+                    type: "UPDATE_INPUT",
+                    payload: { path: namePath, value: normalized },
+                });
+            }
+            onInsertBelow();
+        },
+    });
+
     return (
         <>
             <TextInput
@@ -216,26 +230,7 @@ const AuthorRow = ({
                 placeholder={namePlaceholder}
                 value={draft}
                 onChange={(event) => updateName(event.target.value)}
-                onKeyDown={(event) => {
-                    if (
-                        event.key === "Enter" &&
-                        !event.ctrlKey &&
-                        !event.metaKey &&
-                        !event.shiftKey
-                    ) {
-                        event.preventDefault();
-                        const normalized = normalizeEditableText(draft);
-                        if (normalized !== committedName) {
-                            dispatch({
-                                type: "UPDATE_INPUT",
-                                payload: { path: namePath, value: normalized },
-                            });
-                        }
-                        onInsertBelow();
-                        return;
-                    }
-                    handleAdvanceKeyDown(event, fieldId);
-                }}
+                {...nameActions}
             />
             <AuthorReferenceGroup
                 authorIndex={authorIndex}

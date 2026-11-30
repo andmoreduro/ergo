@@ -1354,6 +1354,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ergo-keymap-wasm"
+version = "0.3.0"
+dependencies = [
+ "ergo-core",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "ergo-typst-render"
 version = "0.3.0"
 dependencies = [

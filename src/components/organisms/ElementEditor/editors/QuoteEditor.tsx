@@ -6,7 +6,6 @@ import {
 import { normalizeRichTextContent } from "../../../../editor/textInput";
 import { useDeferredRichTextCommit } from "../../../../editor/useDeferredRichTextCommit";
 import { useElementEnterInsertsParagraph } from "../../../../editor/useInsertParagraphAfterElement";
-import { useEditorNavigation } from "../../../../editor/EditorNavigationContext";
 import {
     useDocumentActions,
     useDocumentAstSelector,
@@ -23,8 +22,7 @@ import styles from "../ElementEditor.module.css";
 export const QuoteEditor = ({ element }: { element: QuoteElement }) => {
     const { dispatch } = useDocumentActions();
     const references = useDocumentAstSelector((ast) => ast.references);
-    const handleEnterKey = useElementEnterInsertsParagraph(element.id);
-    const { handleAdvanceKeyDown } = useEditorNavigation();
+    const enterActions = useElementEnterInsertsParagraph(element.id);
     const fieldId = quoteContentFieldId(element.id);
     const { content, setDraft, shouldCommit } = useDeferredRichTextCommit(
         element.id,
@@ -79,12 +77,7 @@ export const QuoteEditor = ({ element }: { element: QuoteElement }) => {
                             });
                         }
                     }}
-                    onKeyDown={(event) => {
-                        if (handleAdvanceKeyDown(event, fieldId)) {
-                            return;
-                        }
-                        handleEnterKey(event);
-                    }}
+                    {...enterActions}
                 />
             </div>
         </>

@@ -84,8 +84,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             actions_commands::get_action_catalog,
             actions_commands::get_context_glossary,
-            actions_commands::resolve_key_event,
-            actions_commands::reset_key_sequence,
             actions_commands::validate_keymap_settings,
             actions_commands::list_action_availability,
             compiler::write_bytes_to_path,
@@ -130,12 +128,6 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
-pub mod action_catalog;
-pub mod context_glossary;
-pub mod action_context;
-pub mod action_keymap;
-pub mod action_types;
-pub mod actions;
 pub mod actions_commands;
 pub mod app_state;
 pub mod archive;
@@ -152,7 +144,8 @@ pub mod zotero;
 #[cfg(test)]
 pub use ergo_core::test_fixtures;
 pub use ergo_core::{
-    ast, compilation_types, compile_artifacts, core_errors, document_outline, document_resources,
+    action_catalog, action_context, action_keymap, action_types, actions, ast, compilation_types,
+    context_glossary, compile_artifacts, core_errors, document_outline, document_resources,
     document_session, document_session_events, document_session_generation, document_session_types,
     document_source_builder, font_availability, font_loader, font_requirements, generated_assets,
     package_resolver, path_utils,

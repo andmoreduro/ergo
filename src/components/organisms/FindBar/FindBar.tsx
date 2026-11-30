@@ -13,6 +13,7 @@ import {
     ChevronRight24Regular,
     Dismiss24Regular,
 } from "@fluentui/react-icons";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { TextInput } from "../../atoms/TextInput/TextInput";
@@ -184,6 +185,16 @@ export const FindBar = memo(
         });
     }, [open]);
 
+    // Cancelling anywhere in the bar closes it. In the query field Enter and
+    // Shift+Enter are the find actions (the `findBar` context binds them); in
+    // the replacement field confirming replaces the current match.
+    const replaceCurrentRef = useRef<() => void>(() => undefined);
+    const barActions = useActionSurface({ "core::Cancel": () => close() });
+    const queryActions = useActionSurface({}, { contexts: ["findBar"] });
+    const replaceActions = useActionSurface({
+        "core::Confirm": () => replaceCurrentRef.current(),
+    });
+
     if (!open) {
         return null;
     }
@@ -236,8 +247,10 @@ export const FindBar = memo(
         );
     };
 
+    replaceCurrentRef.current = replaceCurrent;
+
     return (
-        <div className={styles.findBar} data-ergo-find-bar="">
+        <div className={styles.findBar} data-ergo-find-bar="" {...barActions}>
             <div className={styles.mainRow}>
                 <div className={styles.queryGroup}>
                     <TextInput
@@ -252,16 +265,7 @@ export const FindBar = memo(
                             setQuery(event.target.value);
                             lastMatchRef.current = null;
                         }}
-                        onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                                event.preventDefault();
-                                runFind(event.shiftKey ? -1 : 1);
-                            }
-                            if (event.key === "Escape") {
-                                event.preventDefault();
-                                close();
-                            }
-                        }}
+                        {...queryActions}
                     />
                     <IconButton
                         type="button"
@@ -324,16 +328,7 @@ export const FindBar = memo(
                         placeholder={m.find_replace_placeholder()}
                         aria-label={m.find_replace_placeholder()}
                         onChange={(event) => setReplacement(event.target.value)}
-                        onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                                event.preventDefault();
-                                replaceCurrent();
-                            }
-                            if (event.key === "Escape") {
-                                event.preventDefault();
-                                close();
-                            }
-                        }}
+                        {...replaceActions}
                     />
                     <div className={styles.replaceActions}>
                         <Button

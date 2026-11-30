@@ -71,12 +71,14 @@ stateDiagram-v2
     direction LR
     [*] --> Idle
     Idle --> Matched : single-stroke match
+    Idle --> Unbound : bundled key, binding removed
     Idle --> Pending : prefix match
     Pending --> Matched : complete
     Pending --> Cancelled : invalid stroke
-    Pending --> Idle : reset
+    Pending --> Idle : reset / timeout / text typed
     Matched --> Idle
-    Cancelled --> Idle
+    Unbound --> Idle
+    Cancelled --> Idle : stroke resolved again as a first stroke
 ```
 
-Resolver state lives in Rust per window. Logical keys come from `KeyboardEvent.key`. User overrides are stored per named profile in `keymap.json` (`active_profile_id`, `profiles[]`); bundled defaults remain immutable for every profile. Prefix fallback and timeout behavior are documented in the Rust resolver implementation.
+Resolver state lives in the Rust resolver, which runs inside the page as WebAssembly, per window. Logical keys come from `KeyboardEvent.key`. A key with no binding leaves the resolver idle and the key to the webview; `Unbound` is a key the bundled keymap binds in the current context and the active profile took away, which does nothing. A pending sequence expires on the page's clock, passed with each key. User overrides are stored per named profile in `keymap.json` (`active_profile_id`, `profiles[]`); bundled defaults remain immutable for every profile.

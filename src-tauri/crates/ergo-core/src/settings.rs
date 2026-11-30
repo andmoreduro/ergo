@@ -274,6 +274,14 @@ impl Default for KeymapSettings {
 /// Canonical keymap shape: a non-empty profile list with a valid active id, the
 /// legacy flat `keymap_overrides` migrated into a `custom` profile, and the flat
 /// fields mirrored from the active profile for consumers that still read them.
+/// The bundled keymap, compiled in: the app shell falls back to it when no
+/// resource file overrides it, and the in-page resolver starts from it.
+pub const BUNDLED_KEYMAP_JSON: &str = include_str!("../../../defaults/default_keymap.json");
+
+pub fn bundled_keymap_settings() -> KeymapSettings {
+    normalize_keymap_settings(serde_json::from_str(BUNDLED_KEYMAP_JSON).unwrap_or_default())
+}
+
 pub fn normalize_keymap_settings(mut settings: KeymapSettings) -> KeymapSettings {
     if settings.profiles.is_empty() {
         let legacy_overrides = settings.keymap_overrides.clone();

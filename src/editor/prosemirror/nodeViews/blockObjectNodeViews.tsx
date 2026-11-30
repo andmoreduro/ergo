@@ -1,6 +1,7 @@
 import type { Node as PMNode } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
 import type { EditorView, NodeView } from "prosemirror-view";
+import { attachActionSurface } from "../../../actions/actionSurfaces";
 import type { DocumentElement } from "../../../bindings/DocumentElement";
 import { ATOM_BLOCK_NODES, TABLE_BLOCK_NODE } from "../schema";
 import { absorbSettingsChromePointerDown, isSettingsChromeTarget } from "../blockWholeSelection";
@@ -147,34 +148,7 @@ export const createBlockObjectNodeViews = (
                 }
             };
 
-            // Tab is owned by the action runtime (window capture) and the body
-            // keyboard plugin, both through `runBodyTab`; no third copy here.
-            const onKeyDown = (event: KeyboardEvent) => {
-                const pos = getPos();
-                const mod = event.ctrlKey || event.metaKey;
-                if (
-                    !isBlockEditing(view.state, elementId()) &&
-                    mod &&
-                    event.key === "Enter" &&
-                    pos !== undefined &&
-                    isWholeSelected(pos)
-                ) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    enterFineGrainedEdit(pos);
-                    return;
-                }
-                if (!isBlockEditing(view.state, elementId())) {
-                    return;
-                }
-                const exit =
-                    event.key === "Escape" ||
-                    ((event.ctrlKey || event.metaKey) && event.key === "Enter");
-                if (!exit) {
-                    return;
-                }
-                event.preventDefault();
-                event.stopPropagation();
+            const exitFineGrainedEdit = () => {
                 const exitPos = getPos();
                 let tr = view.state.tr;
                 if (exitPos !== undefined) {
@@ -186,8 +160,32 @@ export const createBlockObjectNodeViews = (
                 view.focus();
             };
 
+            // The block takes two actions while the focus is inside it: enter
+            // or leave its edition, and cancel. Tab is `core::FocusNext`, which
+            // the body handles through `runBodyTab`.
+            const detachActions = attachActionSurface(dom, () => ({
+                "editor::EnterTable": () => {
+                    const pos = getPos();
+                    if (isBlockEditing(view.state, elementId())) {
+                        exitFineGrainedEdit();
+                        return true;
+                    }
+                    if (pos !== undefined && isWholeSelected(pos)) {
+                        enterFineGrainedEdit(pos);
+                        return true;
+                    }
+                    return false;
+                },
+                "core::Cancel": () => {
+                    if (!isBlockEditing(view.state, elementId())) {
+                        return false;
+                    }
+                    exitFineGrainedEdit();
+                    return true;
+                },
+            }));
+
             dom.addEventListener("mousedown", onMouseDown);
-            dom.addEventListener("keydown", onKeyDown, true);
 
             pushBlockUi();
 
@@ -206,7 +204,7 @@ export const createBlockObjectNodeViews = (
                 },
                 destroy() {
                     dom.removeEventListener("mousedown", onMouseDown);
-                    dom.removeEventListener("keydown", onKeyDown, true);
+                    detachActions();
                     clearBlockUiState(elementId());
                     registry.unregister(key);
                 },

@@ -11,20 +11,33 @@ const isFocusableVisible = (element: HTMLElement): boolean => {
     return style.display !== "none" && style.visibility !== "hidden";
 };
 
-const focusableElements = (container: HTMLElement): HTMLElement[] =>
+/** The controls of `container` the keyboard can reach, in document order. */
+export const focusableElements = (container: HTMLElement): HTMLElement[] =>
     Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
         isFocusableVisible,
     );
 
 /**
- * Keeps keyboard focus inside a container while active. Focuses the first
- * focusable control on mount and restores the prior focus on cleanup.
+ * Brings keyboard focus into a container while active: focuses its first
+ * focusable control on mount and restores the prior focus on cleanup. Keeping
+ * Tab inside is the container's answer to `core::FocusNext` /
+ * `core::FocusPrevious` (see `Dialog`).
  */
 export const useFocusTrap = (
     containerRef: RefObject<HTMLElement | null>,
     active = true,
 ): void => {
+    // Taken while rendering: by the time effects run, a child with `autoFocus`
+    // already holds the focus, and restoring to it would restore to nothing.
     const restoreFocusRef = useRef<HTMLElement | null>(null);
+    if (
+        active &&
+        restoreFocusRef.current === null &&
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement !== document.body
+    ) {
+        restoreFocusRef.current = document.activeElement;
+    }
 
     useEffect(() => {
         if (!active) {
@@ -34,11 +47,6 @@ export const useFocusTrap = (
         if (!container) {
             return;
         }
-
-        restoreFocusRef.current =
-            document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
 
         const focusFirst = () => {
             const elements = focusableElements(container);
@@ -54,42 +62,7 @@ export const useFocusTrap = (
 
         requestAnimationFrame(focusFirst);
 
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (
-                event.target instanceof Element &&
-                event.target.closest('[data-ergo-key-capture="true"]')
-            ) {
-                return;
-            }
-            if (event.key !== "Tab") {
-                return;
-            }
-            const elements = focusableElements(container);
-            if (elements.length === 0) {
-                return;
-            }
-
-            const first = elements[0];
-            const last = elements[elements.length - 1];
-            const current = document.activeElement;
-
-            if (event.shiftKey) {
-                if (current === first || !container.contains(current)) {
-                    event.preventDefault();
-                    last.focus();
-                }
-                return;
-            }
-
-            if (current === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        };
-
-        container.addEventListener("keydown", onKeyDown);
         return () => {
-            container.removeEventListener("keydown", onKeyDown);
             restoreFocusRef.current?.focus();
         };
     }, [active, containerRef]);

@@ -6,6 +6,7 @@ import {
     useRef,
     useState,
 } from "react";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import { FieldLabel, type FieldImportance } from "../FieldLabel/FieldLabel";
 import styles from "./Combobox.module.css";
 
@@ -142,59 +143,66 @@ export const Combobox = ({
         });
     };
 
-    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (!filterable && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
-            return;
-        }
-
-        switch (event.key) {
-            case "ArrowDown":
-                event.preventDefault();
+    // The field is a list of choices: the arrows walk it, confirming picks the
+    // highlighted option, cancelling closes it. Closed, the same keys open it.
+    const listActions = useActionSurface(
+        {
+            "menu::SelectNext": () => {
                 if (!open) {
                     openDropdown();
                 } else {
                     moveHighlight(1);
                 }
-                break;
-            case "ArrowUp":
-                event.preventDefault();
+            },
+            "menu::SelectPrevious": () => {
                 if (open) {
                     moveHighlight(-1);
                 }
-                break;
-            case "Enter":
-            case " ":
-                if (event.ctrlKey || event.metaKey) {
-                    break;
-                }
+            },
+            "menu::Confirm": () => {
                 if (!open) {
-                    event.preventDefault();
-                    event.stopPropagation();
                     openDropdown();
-                    break;
+                    return true;
                 }
-                if (event.key === "Enter" && filtered[highlighted]) {
-                    event.preventDefault();
-                    commit(filtered[highlighted]);
+                const option = filtered[highlighted];
+                if (!option) {
+                    return false;
                 }
-                break;
-            case "Escape":
+                commit(option);
+                return true;
+            },
+            // A field that takes no text opens with the activation key too.
+            "core::Activate": () => {
                 if (open) {
-                    // Swallow so the surrounding dialog does not also close.
-                    event.preventDefault();
-                    event.stopPropagation();
+                    return false;
+                }
+                openDropdown();
+                return true;
+            },
+            "core::Cancel": () => {
+                if (!open) {
+                    return false;
+                }
+                // Taken here, so a dialog around the field does not close too.
+                closeDropdown();
+                return true;
+            },
+            // Leaving the field closes the list; the focus then moves on.
+            "core::FocusNext": () => {
+                if (open) {
                     closeDropdown();
                 }
-                break;
-            case "Tab":
+                return false;
+            },
+            "core::FocusPrevious": () => {
                 if (open) {
                     closeDropdown();
                 }
-                break;
-            default:
-                break;
-        }
-    };
+                return false;
+            },
+        },
+        { contexts: ["menu"] },
+    );
 
     const containerClassNames = [
         styles.container,
@@ -256,7 +264,7 @@ export const Combobox = ({
                             openDropdown();
                         }
                     }}
-                    onKeyDown={handleKeyDown}
+                    {...listActions}
                 />
                 <div className={styles.chevron} aria-hidden="true">
                     <svg

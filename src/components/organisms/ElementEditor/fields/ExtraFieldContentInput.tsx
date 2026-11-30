@@ -1,11 +1,9 @@
-import type { KeyboardEventHandler } from "react";
 import type { ExtraFieldSpec } from "../../../../bindings/ExtraFieldSpec";
 import { elementAnnotationFieldId } from "../../../../editor/fieldIds";
 import { parseInputRichText } from "../../../../editor/richTextMarks";
 import { useElementEnterInsertsParagraph } from "../../../../editor/useInsertParagraphAfterElement";
 import { normalizeRichTextContent } from "../../../../editor/textInput";
 import { useDeferredRichTextCommit } from "../../../../editor/useDeferredRichTextCommit";
-import { useEditorNavigation } from "../../../../editor/EditorNavigationContext";
 import { useEditorFieldBinding } from "../../../../state/EditorFieldRegistry";
 import { useTemplateSpecContext } from "../../../../state/TemplateSpecContext";
 import { useTemplateTranslation } from "../../../../hooks/useTemplateTranslation";
@@ -25,9 +23,8 @@ export const ExtraFieldContentInput = ({
     onCommit,
 }: ExtraFieldContentInputProps) => {
     const elementId = element.id;
-    const handleEnterKey = useElementEnterInsertsParagraph(elementId);
+    const enterActions = useElementEnterInsertsParagraph(elementId);
     const fieldId = elementAnnotationFieldId(elementId, element.type, field.key);
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const { spec: templateSpec } = useTemplateSpecContext();
     const t = useTemplateTranslation(templateSpec);
     const committed = parseInputRichText(wrapperFieldValue(element, field.key));
@@ -39,13 +36,6 @@ export const ExtraFieldContentInput = ({
         elementId,
         fieldId,
     });
-
-    const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (event) => {
-        if (handleAdvanceKeyDown(event, fieldId)) {
-            return;
-        }
-        handleEnterKey(event);
-    };
 
     return (
         <RichTextField
@@ -59,7 +49,7 @@ export const ExtraFieldContentInput = ({
                     onCommit(normalized);
                 }
             }}
-            onKeyDown={handleKeyDown}
+            actions={enterActions}
         />
     );
 };

@@ -3,9 +3,9 @@ import {
     useEffect,
     useRef,
     useState,
-    type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { TextSelection } from "prosemirror-state";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import type { Node as PMNode } from "prosemirror-model";
 import type { EditorView } from "prosemirror-view";
 import type { EquationSyntax } from "../../../bindings/EquationSyntax";
@@ -184,47 +184,42 @@ export const InlineEquationChip = ({
         };
     }, []);
 
-    const handleKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-        const input = event.currentTarget;
-        const caret = input.selectionStart ?? 0;
-        const length = input.value.length;
-
-        if (event.key === "Escape") {
-            event.preventDefault();
-            exitAfter();
+    const exitBefore = () => {
+        const pos = getPos();
+        if (pos === undefined) {
             return;
         }
-
-        if (
-            event.key === "Enter" &&
-            (event.ctrlKey || event.metaKey) &&
-            !event.shiftKey
-        ) {
-            event.preventDefault();
-            exitAfter();
-            return;
-        }
-
-        if (event.key === "ArrowLeft" && caret === 0) {
-            event.preventDefault();
-            const pos = getPos();
-            if (pos === undefined) {
-                return;
-            }
-            setActiveInlineEquationFocus(null);
-            view.dispatch(
-                view.state.tr
-                    .setSelection(TextSelection.create(view.state.doc, pos))
-                    .scrollIntoView(),
-            );
-            view.focus();
-            return;
-        }
-
-        if (event.key === "ArrowRight" && caret === length) {
-            exitAfter();
-        }
+        setActiveInlineEquationFocus(null);
+        view.dispatch(
+            view.state.tr
+                .setSelection(TextSelection.create(view.state.doc, pos))
+                .scrollIntoView(),
+        );
+        view.focus();
     };
+
+    // The chip takes the keys that leave it: cancel, Ctrl+Enter (the action
+    // that enters or leaves the element being edited) and the arrows at either
+    // end of its text. Everything else stays with its text field.
+    const chipActions = useActionSurface({
+        "core::Cancel": () => exitAfter(),
+        "editor::EnterTable": () => exitAfter(),
+        "core::MoveLeft": () => {
+            if ((inputRef.current?.selectionStart ?? 0) !== 0) {
+                return false;
+            }
+            exitBefore();
+            return true;
+        },
+        "core::MoveRight": () => {
+            const input = inputRef.current;
+            if (!input || (input.selectionStart ?? 0) !== input.value.length) {
+                return false;
+            }
+            exitAfter();
+            return true;
+        },
+    });
 
     return (
         <span ref={hostRef} className={styles.host} data-inline-equation-host>
@@ -257,7 +252,7 @@ export const InlineEquationChip = ({
                         onSelect={() => {
                             pushFocus(inputRef.current?.selectionStart ?? source.length);
                         }}
-                        onKeyDown={handleKeyDown}
+                        {...chipActions}
                     />
                     <span className={styles.mathMark} aria-hidden="true">
                         $

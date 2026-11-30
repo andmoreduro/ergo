@@ -3,12 +3,12 @@ import {
     useLayoutEffect,
     useRef,
     type FocusEventHandler,
-    type KeyboardEventHandler,
     type MouseEventHandler,
     type RefCallback,
     type SyntheticEvent,
 } from "react";
 import { useAutoHeight } from "../../atoms/useAutoHeight";
+import type { ActionSurfaceProps } from "../../../actions/actionSurfaces";
 import type { RichText } from "../../../bindings/RichText";
 import { FieldLabel, type FieldImportance } from "../../atoms/FieldLabel/FieldLabel";
 import { RichTextEditable } from "../../atoms/RichTextEditable/RichTextEditable";
@@ -37,7 +37,8 @@ export interface RichTextFieldProps {
     content: RichText[];
     onChange: (content: RichText[]) => void;
     fieldBinding: RichTextFieldBinding;
-    onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
+    /** What the field does with the actions that reach it (`useActionSurface`). */
+    actions?: ActionSurfaceProps;
     onBlur?: FocusEventHandler<HTMLDivElement>;
     /** Minimal chrome for document body text (paragraphs, headings). */
     variant?: "default" | "document";
@@ -49,7 +50,7 @@ export const RichTextField = ({
     content,
     onChange,
     fieldBinding,
-    onKeyDown,
+    actions,
     onBlur,
     variant = "default",
 }: RichTextFieldProps) => {
@@ -127,7 +128,7 @@ export const RichTextField = ({
                     isComposingRef.current = false;
                     handleInput(event);
                 }}
-                onKeyDown={onKeyDown}
+                {...actions}
                 onBlur={(event) => {
                     fieldBinding.onBlur(event);
                     onBlur?.(event);

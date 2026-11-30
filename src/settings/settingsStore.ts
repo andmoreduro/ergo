@@ -16,6 +16,7 @@ import {
     type ThemeMode,
 } from "./global/defaults";
 import { DEFAULT_KEYMAP_SETTINGS, mergeKeymapSettings } from "./keymap/defaults";
+import { getKeyResolver } from "../actions/keyResolver";
 import { createKeymapProfile } from "./keymap/profile";
 
 const isLocale = (value: string | null): value is Locale =>
@@ -122,6 +123,21 @@ export const useSettingsStore = () => {
             showToast(m.settings_keymap_save_failed(), "error");
         });
     }, [keymapSettings, settingsLoaded]);
+
+    // The in-page resolver starts from the bundled keymap; it takes the saved
+    // one (bundled bindings plus the profiles) as soon as it is loaded, and
+    // every edit after that. The boot fallback carries no bindings and is not
+    // a keymap to resolve against.
+    useEffect(() => {
+        if (keymapSettings.keymap_bindings.length === 0) {
+            return;
+        }
+        try {
+            getKeyResolver()?.setKeymap(keymapSettings);
+        } catch (error) {
+            console.error("Failed to apply the keymap:", error);
+        }
+    }, [keymapSettings]);
 
     useEffect(() => {
         if (typeof TauriApi.validateKeymapSettings !== "function") {

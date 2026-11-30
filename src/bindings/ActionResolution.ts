@@ -2,4 +2,4 @@
 import type { ActionInvocation } from "./ActionInvocation";
 import type { KeyStroke } from "./KeyStroke";
 
-export type ActionResolution = { "status": "noMatch" } | { "status": "pendingSequence", sequence: Array<KeyStroke>, fallback: ActionInvocation | null, timeout_ms: number, } | { "status": "matched", invocation: ActionInvocation, } | { "status": "cancelled" };
+export type ActionResolution = { "status": "noMatch" } | { "status": "pendingSequence", sequence: Array<KeyStroke>, fallback: ActionInvocation | null, timeout_ms: number, } | { "status": "matched", invocation: ActionInvocation, } | { "status": "cancelled" } | { "status": "unbound" };

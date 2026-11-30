@@ -1,3 +1,4 @@
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import { useCallback, useMemo, useState } from "react";
 import type { ActionInvocation } from "../../../bindings/ActionInvocation";
 import type { ActionId } from "../../../bindings/ActionId";
@@ -86,6 +87,11 @@ export const PreviewToolbar = ({
         setEditingZoom(false);
     }, [applyManualZoom, zoomDraft]);
 
+    const zoomFieldActions = useActionSurface({
+        "core::Confirm": () => commitZoomDraft(),
+        "core::Cancel": () => setEditingZoom(false),
+    });
+
     return (
         <Toolbar onClick={(event) => event.stopPropagation()}>
             <IconButton
@@ -110,14 +116,7 @@ export const PreviewToolbar = ({
                         value={zoomDraft}
                         onBlur={commitZoomDraft}
                         onChange={(event) => setZoomDraft(event.target.value)}
-                        onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                                commitZoomDraft();
-                            }
-                            if (event.key === "Escape") {
-                                setEditingZoom(false);
-                            }
-                        }}
+                        {...zoomFieldActions}
                     />
                 ) : (
                     <DropdownMenu

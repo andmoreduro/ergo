@@ -143,16 +143,6 @@ pub enum ActionId {
     EditorMoveTableCellDown,
     #[serde(rename = "editor::EnterTable")]
     EditorEnterTable,
-    #[serde(rename = "editor::Tab")]
-    EditorTab,
-    #[serde(rename = "editor::BodyNavigateLeft")]
-    EditorBodyNavigateLeft,
-    #[serde(rename = "editor::BodyNavigateRight")]
-    EditorBodyNavigateRight,
-    #[serde(rename = "editor::BodyNavigateUp")]
-    EditorBodyNavigateUp,
-    #[serde(rename = "editor::BodyNavigateDown")]
-    EditorBodyNavigateDown,
     #[serde(rename = "editor::Find")]
     EditorFind,
     #[serde(rename = "editor::FindNext")]
@@ -191,6 +181,104 @@ pub enum ActionId {
     HelpOpenDocumentation,
     #[serde(rename = "help::OpenAbout")]
     HelpOpenAbout,
+    #[serde(rename = "core::MoveLeft")]
+    CoreMoveLeft,
+    #[serde(rename = "core::MoveRight")]
+    CoreMoveRight,
+    #[serde(rename = "core::MoveUp")]
+    CoreMoveUp,
+    #[serde(rename = "core::MoveDown")]
+    CoreMoveDown,
+    #[serde(rename = "core::MoveWordLeft")]
+    CoreMoveWordLeft,
+    #[serde(rename = "core::MoveWordRight")]
+    CoreMoveWordRight,
+    #[serde(rename = "core::MoveBlockUp")]
+    CoreMoveBlockUp,
+    #[serde(rename = "core::MoveBlockDown")]
+    CoreMoveBlockDown,
+    #[serde(rename = "core::MoveToLineStart")]
+    CoreMoveToLineStart,
+    #[serde(rename = "core::MoveToLineEnd")]
+    CoreMoveToLineEnd,
+    #[serde(rename = "core::MoveToStart")]
+    CoreMoveToStart,
+    #[serde(rename = "core::MoveToEnd")]
+    CoreMoveToEnd,
+    #[serde(rename = "core::PageUp")]
+    CorePageUp,
+    #[serde(rename = "core::PageDown")]
+    CorePageDown,
+    #[serde(rename = "core::SelectLeft")]
+    CoreSelectLeft,
+    #[serde(rename = "core::SelectRight")]
+    CoreSelectRight,
+    #[serde(rename = "core::SelectUp")]
+    CoreSelectUp,
+    #[serde(rename = "core::SelectDown")]
+    CoreSelectDown,
+    #[serde(rename = "core::SelectWordLeft")]
+    CoreSelectWordLeft,
+    #[serde(rename = "core::SelectWordRight")]
+    CoreSelectWordRight,
+    #[serde(rename = "core::SelectBlockUp")]
+    CoreSelectBlockUp,
+    #[serde(rename = "core::SelectBlockDown")]
+    CoreSelectBlockDown,
+    #[serde(rename = "core::SelectToLineStart")]
+    CoreSelectToLineStart,
+    #[serde(rename = "core::SelectToLineEnd")]
+    CoreSelectToLineEnd,
+    #[serde(rename = "core::SelectToStart")]
+    CoreSelectToStart,
+    #[serde(rename = "core::SelectToEnd")]
+    CoreSelectToEnd,
+    #[serde(rename = "core::SelectPageUp")]
+    CoreSelectPageUp,
+    #[serde(rename = "core::SelectPageDown")]
+    CoreSelectPageDown,
+    #[serde(rename = "core::DeleteBackward")]
+    CoreDeleteBackward,
+    #[serde(rename = "core::DeleteForward")]
+    CoreDeleteForward,
+    #[serde(rename = "core::DeleteWordBackward")]
+    CoreDeleteWordBackward,
+    #[serde(rename = "core::DeleteWordForward")]
+    CoreDeleteWordForward,
+    #[serde(rename = "core::Confirm")]
+    CoreConfirm,
+    #[serde(rename = "core::LineBreak")]
+    CoreLineBreak,
+    #[serde(rename = "core::Cancel")]
+    CoreCancel,
+    #[serde(rename = "core::FocusNext")]
+    CoreFocusNext,
+    #[serde(rename = "core::FocusPrevious")]
+    CoreFocusPrevious,
+    #[serde(rename = "core::SelectAll")]
+    CoreSelectAll,
+    #[serde(rename = "core::Activate")]
+    CoreActivate,
+    #[serde(rename = "edit::PasteAsPlainText")]
+    EditPasteAsPlainText,
+    #[serde(rename = "menu::SelectNext")]
+    MenuSelectNext,
+    #[serde(rename = "menu::SelectPrevious")]
+    MenuSelectPrevious,
+    #[serde(rename = "menu::SelectFirst")]
+    MenuSelectFirst,
+    #[serde(rename = "menu::SelectLast")]
+    MenuSelectLast,
+    #[serde(rename = "menu::Confirm")]
+    MenuConfirm,
+    #[serde(rename = "dialog::Confirm")]
+    DialogConfirm,
+    #[serde(rename = "editor::AdvanceField")]
+    EditorAdvanceField,
+    #[serde(rename = "editor::FocusTemplateFields")]
+    EditorFocusTemplateFields,
+    #[serde(rename = "editor::FocusBody")]
+    EditorFocusBody,
 }
 
 impl ActionId {
@@ -245,11 +333,6 @@ impl ActionId {
             ActionId::EditorMoveTableCellUp => "editor::MoveTableCellUp",
             ActionId::EditorMoveTableCellDown => "editor::MoveTableCellDown",
             ActionId::EditorEnterTable => "editor::EnterTable",
-            ActionId::EditorTab => "editor::Tab",
-            ActionId::EditorBodyNavigateLeft => "editor::BodyNavigateLeft",
-            ActionId::EditorBodyNavigateRight => "editor::BodyNavigateRight",
-            ActionId::EditorBodyNavigateUp => "editor::BodyNavigateUp",
-            ActionId::EditorBodyNavigateDown => "editor::BodyNavigateDown",
             ActionId::EditorFind => "editor::Find",
             ActionId::EditorFindNext => "editor::FindNext",
             ActionId::EditorFindPrevious => "editor::FindPrevious",
@@ -269,6 +352,55 @@ impl ActionId {
             ActionId::SettingsClose => "settings::Close",
             ActionId::HelpOpenDocumentation => "help::OpenDocumentation",
             ActionId::HelpOpenAbout => "help::OpenAbout",
+            ActionId::CoreMoveLeft => "core::MoveLeft",
+            ActionId::CoreMoveRight => "core::MoveRight",
+            ActionId::CoreMoveUp => "core::MoveUp",
+            ActionId::CoreMoveDown => "core::MoveDown",
+            ActionId::CoreMoveWordLeft => "core::MoveWordLeft",
+            ActionId::CoreMoveWordRight => "core::MoveWordRight",
+            ActionId::CoreMoveBlockUp => "core::MoveBlockUp",
+            ActionId::CoreMoveBlockDown => "core::MoveBlockDown",
+            ActionId::CoreMoveToLineStart => "core::MoveToLineStart",
+            ActionId::CoreMoveToLineEnd => "core::MoveToLineEnd",
+            ActionId::CoreMoveToStart => "core::MoveToStart",
+            ActionId::CoreMoveToEnd => "core::MoveToEnd",
+            ActionId::CorePageUp => "core::PageUp",
+            ActionId::CorePageDown => "core::PageDown",
+            ActionId::CoreSelectLeft => "core::SelectLeft",
+            ActionId::CoreSelectRight => "core::SelectRight",
+            ActionId::CoreSelectUp => "core::SelectUp",
+            ActionId::CoreSelectDown => "core::SelectDown",
+            ActionId::CoreSelectWordLeft => "core::SelectWordLeft",
+            ActionId::CoreSelectWordRight => "core::SelectWordRight",
+            ActionId::CoreSelectBlockUp => "core::SelectBlockUp",
+            ActionId::CoreSelectBlockDown => "core::SelectBlockDown",
+            ActionId::CoreSelectToLineStart => "core::SelectToLineStart",
+            ActionId::CoreSelectToLineEnd => "core::SelectToLineEnd",
+            ActionId::CoreSelectToStart => "core::SelectToStart",
+            ActionId::CoreSelectToEnd => "core::SelectToEnd",
+            ActionId::CoreSelectPageUp => "core::SelectPageUp",
+            ActionId::CoreSelectPageDown => "core::SelectPageDown",
+            ActionId::CoreDeleteBackward => "core::DeleteBackward",
+            ActionId::CoreDeleteForward => "core::DeleteForward",
+            ActionId::CoreDeleteWordBackward => "core::DeleteWordBackward",
+            ActionId::CoreDeleteWordForward => "core::DeleteWordForward",
+            ActionId::CoreConfirm => "core::Confirm",
+            ActionId::CoreLineBreak => "core::LineBreak",
+            ActionId::CoreCancel => "core::Cancel",
+            ActionId::CoreFocusNext => "core::FocusNext",
+            ActionId::CoreFocusPrevious => "core::FocusPrevious",
+            ActionId::CoreSelectAll => "core::SelectAll",
+            ActionId::CoreActivate => "core::Activate",
+            ActionId::EditPasteAsPlainText => "edit::PasteAsPlainText",
+            ActionId::MenuSelectNext => "menu::SelectNext",
+            ActionId::MenuSelectPrevious => "menu::SelectPrevious",
+            ActionId::MenuSelectFirst => "menu::SelectFirst",
+            ActionId::MenuSelectLast => "menu::SelectLast",
+            ActionId::MenuConfirm => "menu::Confirm",
+            ActionId::DialogConfirm => "dialog::Confirm",
+            ActionId::EditorAdvanceField => "editor::AdvanceField",
+            ActionId::EditorFocusTemplateFields => "editor::FocusTemplateFields",
+            ActionId::EditorFocusBody => "editor::FocusBody",
         }
     }
 }
@@ -333,11 +465,6 @@ impl FromStr for ActionId {
             "editor::MoveTableCellUp" => Ok(ActionId::EditorMoveTableCellUp),
             "editor::MoveTableCellDown" => Ok(ActionId::EditorMoveTableCellDown),
             "editor::EnterTable" => Ok(ActionId::EditorEnterTable),
-            "editor::Tab" => Ok(ActionId::EditorTab),
-            "editor::BodyNavigateLeft" => Ok(ActionId::EditorBodyNavigateLeft),
-            "editor::BodyNavigateRight" => Ok(ActionId::EditorBodyNavigateRight),
-            "editor::BodyNavigateUp" => Ok(ActionId::EditorBodyNavigateUp),
-            "editor::BodyNavigateDown" => Ok(ActionId::EditorBodyNavigateDown),
             "editor::Find" => Ok(ActionId::EditorFind),
             "editor::FindNext" => Ok(ActionId::EditorFindNext),
             "editor::FindPrevious" => Ok(ActionId::EditorFindPrevious),
@@ -357,6 +484,55 @@ impl FromStr for ActionId {
             "settings::Close" => Ok(ActionId::SettingsClose),
             "help::OpenDocumentation" => Ok(ActionId::HelpOpenDocumentation),
             "help::OpenAbout" => Ok(ActionId::HelpOpenAbout),
+            "core::MoveLeft" => Ok(ActionId::CoreMoveLeft),
+            "core::MoveRight" => Ok(ActionId::CoreMoveRight),
+            "core::MoveUp" => Ok(ActionId::CoreMoveUp),
+            "core::MoveDown" => Ok(ActionId::CoreMoveDown),
+            "core::MoveWordLeft" => Ok(ActionId::CoreMoveWordLeft),
+            "core::MoveWordRight" => Ok(ActionId::CoreMoveWordRight),
+            "core::MoveBlockUp" => Ok(ActionId::CoreMoveBlockUp),
+            "core::MoveBlockDown" => Ok(ActionId::CoreMoveBlockDown),
+            "core::MoveToLineStart" => Ok(ActionId::CoreMoveToLineStart),
+            "core::MoveToLineEnd" => Ok(ActionId::CoreMoveToLineEnd),
+            "core::MoveToStart" => Ok(ActionId::CoreMoveToStart),
+            "core::MoveToEnd" => Ok(ActionId::CoreMoveToEnd),
+            "core::PageUp" => Ok(ActionId::CorePageUp),
+            "core::PageDown" => Ok(ActionId::CorePageDown),
+            "core::SelectLeft" => Ok(ActionId::CoreSelectLeft),
+            "core::SelectRight" => Ok(ActionId::CoreSelectRight),
+            "core::SelectUp" => Ok(ActionId::CoreSelectUp),
+            "core::SelectDown" => Ok(ActionId::CoreSelectDown),
+            "core::SelectWordLeft" => Ok(ActionId::CoreSelectWordLeft),
+            "core::SelectWordRight" => Ok(ActionId::CoreSelectWordRight),
+            "core::SelectBlockUp" => Ok(ActionId::CoreSelectBlockUp),
+            "core::SelectBlockDown" => Ok(ActionId::CoreSelectBlockDown),
+            "core::SelectToLineStart" => Ok(ActionId::CoreSelectToLineStart),
+            "core::SelectToLineEnd" => Ok(ActionId::CoreSelectToLineEnd),
+            "core::SelectToStart" => Ok(ActionId::CoreSelectToStart),
+            "core::SelectToEnd" => Ok(ActionId::CoreSelectToEnd),
+            "core::SelectPageUp" => Ok(ActionId::CoreSelectPageUp),
+            "core::SelectPageDown" => Ok(ActionId::CoreSelectPageDown),
+            "core::DeleteBackward" => Ok(ActionId::CoreDeleteBackward),
+            "core::DeleteForward" => Ok(ActionId::CoreDeleteForward),
+            "core::DeleteWordBackward" => Ok(ActionId::CoreDeleteWordBackward),
+            "core::DeleteWordForward" => Ok(ActionId::CoreDeleteWordForward),
+            "core::Confirm" => Ok(ActionId::CoreConfirm),
+            "core::LineBreak" => Ok(ActionId::CoreLineBreak),
+            "core::Cancel" => Ok(ActionId::CoreCancel),
+            "core::FocusNext" => Ok(ActionId::CoreFocusNext),
+            "core::FocusPrevious" => Ok(ActionId::CoreFocusPrevious),
+            "core::SelectAll" => Ok(ActionId::CoreSelectAll),
+            "core::Activate" => Ok(ActionId::CoreActivate),
+            "edit::PasteAsPlainText" => Ok(ActionId::EditPasteAsPlainText),
+            "menu::SelectNext" => Ok(ActionId::MenuSelectNext),
+            "menu::SelectPrevious" => Ok(ActionId::MenuSelectPrevious),
+            "menu::SelectFirst" => Ok(ActionId::MenuSelectFirst),
+            "menu::SelectLast" => Ok(ActionId::MenuSelectLast),
+            "menu::Confirm" => Ok(ActionId::MenuConfirm),
+            "dialog::Confirm" => Ok(ActionId::DialogConfirm),
+            "editor::AdvanceField" => Ok(ActionId::EditorAdvanceField),
+            "editor::FocusTemplateFields" => Ok(ActionId::EditorFocusTemplateFields),
+            "editor::FocusBody" => Ok(ActionId::EditorFocusBody),
             _ => Err(format!("unknown action id: {value}")),
         }
     }

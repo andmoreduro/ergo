@@ -1,9 +1,7 @@
-import type { KeyboardEventHandler } from "react";
 import type { ExtraFieldSpec } from "../../../../bindings/ExtraFieldSpec";
 import { elementAnnotationFieldId } from "../../../../editor/fieldIds";
 import { useElementEnterInsertsParagraph } from "../../../../editor/useInsertParagraphAfterElement";
 import { normalizeEditableText } from "../../../../editor/textInput";
-import { useEditorNavigation } from "../../../../editor/EditorNavigationContext";
 import { useEditorFieldBinding } from "../../../../state/EditorFieldRegistry";
 import { useTemplateSpecContext } from "../../../../state/TemplateSpecContext";
 import { useTemplateTranslation } from "../../../../hooks/useTemplateTranslation";
@@ -27,9 +25,8 @@ export const ExtraFieldInput = ({
     onCommit,
 }: ExtraFieldInputProps) => {
     const elementId = element.id;
-    const handleEnterKey = useElementEnterInsertsParagraph(elementId);
+    const enterActions = useElementEnterInsertsParagraph(elementId);
     const fieldId = elementAnnotationFieldId(elementId, element.type, field.key);
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const { spec: templateSpec } = useTemplateSpecContext();
     const t = useTemplateTranslation(templateSpec);
     const label = t(field.label);
@@ -38,15 +35,6 @@ export const ExtraFieldInput = ({
         const next = normalizeEditableText(raw);
         onDraftChange(next);
         onCommit(next);
-    };
-
-    const handleKeyDown: KeyboardEventHandler<
-        HTMLInputElement | HTMLTextAreaElement
-    > = (event) => {
-        if (handleAdvanceKeyDown(event, fieldId)) {
-            return;
-        }
-        handleEnterKey(event);
     };
 
     if (field.type === "content") {
@@ -72,7 +60,7 @@ export const ExtraFieldInput = ({
             placeholder={label}
             value={committed}
             onChange={(event) => handleChange(event.target.value)}
-            onKeyDown={handleKeyDown}
+            {...enterActions}
         />
     );
 };

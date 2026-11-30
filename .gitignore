@@ -25,6 +25,7 @@ dist-ssr
 *.sw?
 
 src/wasm-compiler/
+src/wasm-keymap/
 .ergproj/
 *.ergtemplate
 

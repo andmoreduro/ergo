@@ -89,12 +89,12 @@ import {
     subscribeActiveTextMarks,
 } from "../../../editor/prosemirror/textMarkState";
 import { isActiveTableCellEditing } from "../../../editor/prosemirror/table/tableCellInsertPolicy";
-import { peekBodyTabModifiers } from "../../../editor/prosemirror/activeView";
 import { createInputArrayItem } from "../../../editor/inputArrayEntry/createInputArrayItem";
 import { InputArrayEntryProvider } from "../../../editor/inputArrayEntry/InputArrayEntryContext";
 import { useInputArrayEntryContext } from "../../../editor/inputArrayEntry/InputArrayEntryContext";
 import { fieldLabelImportance } from "../../../template/fieldImportance";
 import { getValueAtPathByString as getValueAtPath } from "../../../state/documentEvents/helpers";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 
 /** Shared stable empty array so selectors don't return a fresh `[]` each call. */
 const EMPTY_ARRAY: readonly unknown[] = [];
@@ -121,6 +121,20 @@ const focusedAuthorIndex = (elementId: string | null, fieldId: string | null) =>
 
     const index = Number(match[1]);
     return Number.isInteger(index) && index >= 0 ? index : null;
+};
+
+/**
+ * The editor field under a key press: the id its binding puts on its element.
+ * The ProseMirror body is not one; its Tab is handled before the column's
+ * (`runBodyTab`).
+ */
+const editorFieldIdAt = (target: EventTarget | null | undefined): string | null => {
+    const element = target instanceof Element ? target : document.activeElement;
+    return (
+        element
+            ?.closest("[data-editor-field-id]")
+            ?.getAttribute("data-editor-field-id") ?? null
+    );
 };
 
 export interface EditorProps {
@@ -326,16 +340,33 @@ const EditorComponent = ({
     const editorHandlersWithDelete = useMemo<ActionHandlerMap>(
         () => ({
             ...editorHandlers,
-            "editor::Tab": () => {
-                const tab = peekBodyTabModifiers();
-                const mod = tab.ctrlKey || tab.metaKey;
-                if (mod && tab.shiftKey) {
-                    return fieldNavigationRef.current.focusLastFocusedTemplateField();
+            "editor::FocusTemplateFields": () =>
+                fieldNavigationRef.current.focusLastFocusedTemplateField(),
+            "editor::FocusBody": () =>
+                fieldNavigationRef.current.restoreLastBodyFocus(),
+            // Tab walks the fields of the editor column in document order; it
+            // never leaves the column through the webview's own focus order.
+            "core::FocusNext": (_invocation, trigger) => {
+                const fieldId = editorFieldIdAt(trigger?.event.target);
+                if (fieldId) {
+                    fieldNavigationRef.current.focusNextField(fieldId);
                 }
-                if (mod && !tab.shiftKey) {
-                    return fieldNavigationRef.current.restoreLastBodyFocus();
+                return true;
+            },
+            "core::FocusPrevious": (_invocation, trigger) => {
+                const fieldId = editorFieldIdAt(trigger?.event.target);
+                if (fieldId) {
+                    fieldNavigationRef.current.focusPreviousField(fieldId);
                 }
-                return false;
+                return true;
+            },
+            "editor::AdvanceField": (_invocation, trigger) => {
+                const fieldId = editorFieldIdAt(trigger?.event.target);
+                if (!fieldId) {
+                    return false;
+                }
+                fieldNavigationRef.current.handleFieldAdvance(fieldId);
+                return true;
             },
             "editor::DeleteElement": () => deleteFocusedElement(),
             "editor::AddTableRow": () => {
@@ -764,7 +795,6 @@ const DynamicFieldContent = ({ schema, path, label }: DynamicFieldProps) => {
     const { spec } = useTemplateSpecContext();
     const t = useTemplateTranslation(spec);
     const { dispatch } = useDocumentActions();
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const rawValue = useDocumentAstSelector((s) => getValueAtPath(s.inputs, path));
     const committed = parseInputRichText(rawValue);
     const { content, setDraft, shouldCommit } = useDeferredRichTextCommit(
@@ -793,11 +823,6 @@ const DynamicFieldContent = ({ schema, path, label }: DynamicFieldProps) => {
                     });
                 }
             }}
-            onKeyDown={(event) => {
-                if (handleAdvanceKeyDown(event, fieldId)) {
-                    return;
-                }
-            }}
         />
     );
 };
@@ -806,7 +831,6 @@ const DynamicFieldContentBlocks = ({ schema, path, label }: DynamicFieldProps) =
     const { spec } = useTemplateSpecContext();
     const t = useTemplateTranslation(spec);
     const { dispatch } = useDocumentActions();
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const rawValue = useDocumentAstSelector((s) => getValueAtPath(s.inputs, path));
     const committed = parseInputContentBlocks(rawValue);
     const { content, setDraft, shouldCommit } = useDeferredContentBlocksCommit(
@@ -850,11 +874,6 @@ const DynamicFieldContentBlocks = ({ schema, path, label }: DynamicFieldProps) =
                     });
                 }
             }}
-            onKeyDown={(event) => {
-                if (handleAdvanceKeyDown(event, fieldId)) {
-                    return;
-                }
-            }}
         />
     );
 };
@@ -876,7 +895,6 @@ const DynamicFieldEquation = ({ schema, path, label }: DynamicFieldProps) => {
     const { spec } = useTemplateSpecContext();
     const t = useTemplateTranslation(spec);
     const { dispatch } = useDocumentActions();
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const rawValue = useDocumentAstSelector((s) => getValueAtPath(s.inputs, path));
     const committed = parseInputEquationValue(rawValue);
     const { draft, setDraft, shouldCommit } = useDeferredTextCommit(committed.source);
@@ -930,11 +948,6 @@ const DynamicFieldEquation = ({ schema, path, label }: DynamicFieldProps) => {
                         });
                     }
                 }}
-                onKeyDown={(event) => {
-                    if (handleAdvanceKeyDown(event, fieldId)) {
-                        return;
-                    }
-                }}
             />
         </div>
     );
@@ -944,7 +957,6 @@ const DynamicFieldString = ({ schema, path, label }: DynamicFieldProps) => {
     const { spec } = useTemplateSpecContext();
     const t = useTemplateTranslation(spec);
     const { dispatch } = useDocumentActions();
-    const { handleAdvanceKeyDown } = useEditorNavigation();
     const arrayEntry = useInputArrayEntryContext();
     const rawValue = useDocumentAstSelector((s) => getValueAtPath(s.inputs, path));
     const committed = String(rawValue ?? "");
@@ -953,6 +965,25 @@ const DynamicFieldString = ({ schema, path, label }: DynamicFieldProps) => {
     const fieldBinding = useEditorFieldBinding<HTMLTextAreaElement>({
         elementId: "project",
         fieldId,
+    });
+
+    // In an entry of a list of fields, confirming the field commits it and adds
+    // an entry below; anywhere else Enter stays with the text field.
+    const entryActions = useActionSurface({
+        "core::Confirm": () => {
+            if (!arrayEntry) {
+                return false;
+            }
+            const normalized = normalizeEditableText(draft);
+            if (normalized !== committed) {
+                dispatch({
+                    type: "UPDATE_INPUT",
+                    payload: { path, value: normalized },
+                });
+            }
+            arrayEntry.insertBelow();
+            return true;
+        },
     });
 
     return (
@@ -973,29 +1004,7 @@ const DynamicFieldString = ({ schema, path, label }: DynamicFieldProps) => {
                     });
                 }
             }}
-            onKeyDown={(event) => {
-                if (
-                    arrayEntry &&
-                    event.key === "Enter" &&
-                    !event.ctrlKey &&
-                    !event.metaKey &&
-                    !event.shiftKey
-                ) {
-                    event.preventDefault();
-                    const normalized = normalizeEditableText(draft);
-                    if (normalized !== committed) {
-                        dispatch({
-                            type: "UPDATE_INPUT",
-                            payload: { path, value: normalized },
-                        });
-                    }
-                    arrayEntry.insertBelow();
-                    return;
-                }
-                if (handleAdvanceKeyDown(event, fieldId)) {
-                    return;
-                }
-            }}
+            {...entryActions}
         />
     );
 };

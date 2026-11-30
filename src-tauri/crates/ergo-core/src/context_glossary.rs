@@ -19,6 +19,9 @@ pub fn context_glossary() -> Vec<ContextDescriptor> {
         context("input", &[]),
         context("inlineElement", &["element.kind"]),
         context("settings", &[]),
+        context("menu", &[]),
+        context("tabs", &[]),
+        context("findBar", &[]),
     ]
 }
 

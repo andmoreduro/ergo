@@ -58,7 +58,7 @@ sequenceDiagram
 - Image paste follows `TemplateSpec.typst.resources.pasted_image.behavior` (`figure` inserts a figure with `asset_id` set).
 - Asset paths use the same `assets/{name}` collision rules as `import_resource_file`.
 - Paste is handled in the body editor only; nested table-cell editors keep native text paste until a dedicated handler exists.
-- The `paste` event is the same whether it comes from the shortcut or from the context menu: both dispatch `edit::Paste`, whose handler has the webview run its own paste (§6).
+- The `paste` event is the same whether it comes from the shortcut or from the context menu: both are `edit::Paste`, which is the webview's own paste (§6).
 
 ## 2. Archive Save And Autosave
 
@@ -140,19 +140,41 @@ Bibliography export is backend-canonical: the UI sends reference entries to the 
 sequenceDiagram
     actor User
     participant Runtime as Action Runtime
-    participant API as Tauri API
-    participant Handlers as Handler Chain
-    User->>Runtime: KeyboardEvent
-    Runtime->>API: resolve_key_event
-    API-->>Runtime: ActionResolution
-    Runtime->>Handlers: ActionInvocation
+    participant Resolver as Keymap Resolver (WASM, in page)
+    participant Chain as Overlays, surfaces, context nodes
+    participant Webview
+    User->>Runtime: KeyboardEvent (capture)
+    alt text typed into a field
+        Runtime-->>Webview: left alone (text entry)
+    else any other key
+        Runtime->>Resolver: resolve(logical key, context snapshot, clock)
+        Resolver-->>Runtime: ActionResolution
+        alt matched
+            Runtime->>Chain: ActionInvocation + the key that triggered it
+            alt a handler takes the action
+                Runtime-->>Webview: key stopped
+            else a handler answers "native", or none takes it
+                Runtime-->>Webview: key left alone
+            end
+        else unbound, or a stroke of a sequence
+            Runtime-->>Webview: key stopped
+        else no match
+            Runtime-->>Webview: key left alone
+        end
+    end
 ```
 
-Mouse commands use `dispatchAction` with the same action IDs. Keymap persistence: bundled defaults under app resources; user profiles and overrides in `%APPDATA%/Ergo/keymap.json` (or XDG equivalent). Document undo/redo uses AST history (`edit::Undo`, `edit::Redo`), not ProseMirror history. Resolution is deferred via microtask so synchronous ProseMirror handlers run first.
+- The action runtime is the only listener of key presses; no component, hook or plugin listens to `keydown`. Resolution and dispatch happen inside the key's own event, so the runtime knows, before the event ends, whether to stop the key or to let the webview act on it. The shortcut recorder of the keymap panel is the one target the runtime skips (`data-ergo-key-capture`): it captures the key being bound.
+- Mouse commands (buttons, menus, the palette) use `dispatchAction` with the same action IDs and the same handler chain.
+- The context snapshot is the chain of registered context nodes down to the focused one, then the context names of the action surfaces around the key's target (a list of choices is `menu`, a row of tabs `tabs`, the find query `findBar`), then what the editing state adds (`tableCell`, `inlineElement`, `element`, `input`). Between two bindings of one key that are equally specific, the one whose context holds nearer the focus wins.
+- The handler chain is, in order: the open overlays (the context menu, which never takes the focus), the action surfaces around the target from the innermost out, and the context nodes from the focused one to the root. A handler takes the action, declines it (the next one is asked) or answers `native`: the key that triggered the action already does it in the webview, and is left alone.
+- Key actions (`core::*`: move and extend the selection, delete, confirm, line break, cancel, next and previous field, select all, activate) are bound in `app` to the keys that do them in any text field, list or button. Where no surface takes one, the root leaves its bundled key to the webview and carries the action out itself on any other trigger (a key the user moved it to, a menu). Surfaces give them their meaning by context: a list entry adds an item on confirm, a dialog closes on cancel, the editor column walks its fields on next and previous field, a list of choices binds the arrows to `menu::SelectNext` / `menu::SelectPrevious`.
+- The ProseMirror editors (the body and the table cell being edited) are driven by key presses, their own plugins and the table plugin included. An editor takes a key action as the key the bundled keymap gives it: pressed on that key, the key arrives by itself; from any other trigger the key is delivered to the editor as an event, and where the editor leaves it to the webview (moving the caret inside a line, deleting a character) the action is carried out on the selection. A key that has an action of its own never reaches ProseMirror: Tab (`core::FocusNext`, list indentation, block fields), Ctrl+Enter (`editor::EnterTable`), Ctrl+A (`core::SelectAll`).
+- A key with no binding is left to the webview, except for what the app never wants from it there (its find bar, its page zoom, its own bold and undo inside the body, a browser shortcut while no field has the focus). A key the bundled keymap binds and the active profile unbound does nothing.
+- Keymap persistence: bundled defaults compiled into the backend and the resolver; user profiles and overrides in `%APPDATA%/Ergo/keymap.json` (or XDG equivalent). The settings provider hands the loaded keymap, and every edit of it, to the resolver. Document undo/redo uses AST history (`edit::Undo`, `edit::Redo`), not ProseMirror history.
+- Cut, copy and paste (`edit::Cut`, `edit::Copy`, `edit::Paste`, `edit::PasteAsPlainText`) are the webview's own commands. Their bundled keys run them in the webview by themselves; from a context-menu entry or a key the user moved them to, the handler calls `run_editing_command`, which asks the webview for the same command on the selection of the focused field (WebKitGTK through `execute_editing_command`, WebView2 through a DevTools-protocol key event that names no key and carries the command). Either way the webview reads and writes the system clipboard itself and fires the `cut` / `copy` / `paste` DOM events the editors handle, so the page holds no clipboard permission.
 
-Cut, copy and paste are catalog actions (`edit::Cut`, `edit::Copy`, `edit::Paste`) bound in the keymap like any other, so a shortcut and a context-menu entry take one path. Their handler calls `run_editing_command`, which has the webview run its own editing command on the selection of the focused field: WebKitGTK through `execute_editing_command`, WebView2 through a DevTools-protocol key event that names no key and carries the command. The webview reads and writes the system clipboard itself and fires the `cut` / `copy` / `paste` DOM events the editors handle, so the page holds no clipboard permission. The runtime suppresses the webview's own default for the bundled clipboard chords, so the command runs once.
-
-Effective bindings are the bundled keymap merged with the active profile's overrides by binding identity (action + context + payload): alternatives sharing an identity all stay live, an override replaces the whole identity, an empty override unbinds it. The command palette asks `list_action_availability` with the context snapshot captured when it opened, lists only actions whose default context holds there (with the shortcut effective in that context), and dispatches with that context as the handler-walk start. Actions that only make sense as the key they are bound to (cell navigation, Tab, the body arrow keys), that need a value the palette cannot supply, that act on the selection of the focused field, which the palette takes the focus from (cut, copy, paste), or that repeat another entry are never listed. The keymap panel records in place (`data-ergo-key-capture` makes the runtime, dialog and focus trap ignore the keys), validates the candidate keymap and refuses conflicting shortcuts.
+Effective bindings are the bundled keymap merged with the active profile's overrides by binding identity (action + context + payload): alternatives sharing an identity all stay live, an override replaces the whole identity, an empty override unbinds it. The command palette asks `list_action_availability` with the context snapshot captured when it opened, lists only actions whose default context holds there (with the shortcut effective in that context), and dispatches with that context as the handler-walk start. Actions that only make sense as the key they are bound to (cell navigation, Tab, the body arrow keys), that need a value the palette cannot supply, that act on the selection of the focused field, which the palette takes the focus from (cut, copy, paste), or that repeat another entry are never listed. The key actions, the list actions and the dialog confirmation are never listed either: they are the keys of the surface under the focus. The keymap panel records in place (`data-ergo-key-capture` makes the runtime ignore the keys), validates the candidate keymap and refuses conflicting shortcuts.
 
 ### Block edit mode and focus
 

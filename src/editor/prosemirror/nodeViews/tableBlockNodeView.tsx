@@ -6,12 +6,11 @@ import {
     baseKeymap,
     chainCommands,
     splitBlock,
-    toggleMark,
 } from "prosemirror-commands";
 import { deleteEmptyListItem, splitListItem } from "../listEnter";
 import { TableView, tableEditing } from "prosemirror-tables";
+import { attachActionSurface } from "../../../actions/actionSurfaces";
 import type { DocumentElement } from "../../../bindings/DocumentElement";
-import { runBodyTab } from "../bodyTabCommand";
 import { getBodyTableCommit, setActiveTableCellEditor } from "../activeView";
 import {
     absorbSettingsChromePointerDown,
@@ -82,11 +81,6 @@ const tableCellListKeymap = keymap({
     },
 });
 
-const swallowTabKeymap = keymap({
-    Tab: () => true,
-    "Shift-Tab": () => true,
-});
-
 const childNavigationKeymap = keymap({
     ArrowUp: arrowBetweenCellBlocks(-1),
     ArrowDown: arrowBetweenCellBlocks(1),
@@ -94,27 +88,28 @@ const childNavigationKeymap = keymap({
 
 const TABLE_CELL_MIN_WIDTH_PX = 96;
 
+/**
+ * A key reaches the cell editor only as the key of the action the keymap
+ * resolved (`core::Confirm`, `core::MoveUp`, …); these plugins say what the
+ * cell does with it. Tab and Ctrl+Enter never arrive: their actions are handled
+ * before ProseMirror.
+ */
 const childPlugins = () => [
     inlineEquationNavigationPlugin(),
-    keymap({
-        ...Object.fromEntries(
-            Object.entries(baseKeymap).filter(([key]) => {
-                if (/^(Mod-|Ctrl-|Alt-)/.test(key)) {
-                    return true;
-                }
-                return (
-                    !/^(Arrow(?:Up|Down|Left|Right))$/.test(key) &&
+    keymap(
+        Object.fromEntries(
+            Object.entries(baseKeymap).filter(
+                ([key]) =>
+                    !/^Arrow/.test(key) &&
                     key !== "Enter" &&
-                    key !== "Backspace"
-                );
-            }),
+                    key !== "Backspace" &&
+                    key !== "Mod-Enter",
+            ),
         ),
-        "Mod-u": toggleMark(tableSchema.marks.underline),
-    }),
+    ),
     childNavigationKeymap,
     tableEditing(),
     tableCellListKeymap,
-    swallowTabKeymap,
     tableCellBoundaryPlugin(),
     findPlugin(),
     textMarkStatePlugin(),
@@ -463,43 +458,32 @@ export const createTableBlockNodeView = (
         pushBlockUi();
     };
 
-    const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Tab") {
-            event.preventDefault();
-            event.stopPropagation();
-            runBodyTab(view, {
-                shiftKey: event.shiftKey,
-                ctrlKey: event.ctrlKey,
-                metaKey: event.metaKey,
-            });
-            return;
-        }
-        const blockPos = getPos();
-        const mod = event.ctrlKey || event.metaKey;
-        if (
-            !isBlockEditing(view.state, elementId()) &&
-            mod &&
-            event.key === "Enter" &&
-            blockPos !== undefined &&
-            isWholeSelected(blockPos)
-        ) {
-            event.preventDefault();
-            event.stopPropagation();
-            enterEditAtCoords(blockPos);
-            return;
-        }
-        if (!isBlockEditing(view.state, elementId())) {
-            return;
-        }
-        if (event.key === "Escape" || (event.key === "Enter" && event.ctrlKey)) {
-            event.preventDefault();
-            event.stopPropagation();
+    // The table takes two actions while the focus is inside it: enter or leave
+    // its edition, and cancel. Tab is `core::FocusNext`, which the body handles
+    // through `runBodyTab`.
+    const detachActions = attachActionSurface(dom, () => ({
+        "editor::EnterTable": () => {
+            const blockPos = getPos();
+            if (isBlockEditing(view.state, elementId())) {
+                exitToLockedWholeBlock();
+                return true;
+            }
+            if (blockPos !== undefined && isWholeSelected(blockPos)) {
+                enterEditAtCoords(blockPos);
+                return true;
+            }
+            return false;
+        },
+        "core::Cancel": () => {
+            if (!isBlockEditing(view.state, elementId())) {
+                return false;
+            }
             exitToLockedWholeBlock();
-        }
-    };
+            return true;
+        },
+    }));
 
     dom.addEventListener("mousedown", onMouseDown);
-    dom.addEventListener("keydown", onKeyDown, true);
 
     pushBlockUi();
 
@@ -557,7 +541,7 @@ export const createTableBlockNodeView = (
             settingsMount.removeEventListener("pointerdown", shieldSettingsBubble);
             settingsMount.removeEventListener("mousedown", shieldSettingsBubble);
             dom.removeEventListener("mousedown", onMouseDown);
-            dom.removeEventListener("keydown", onKeyDown, true);
+            detachActions();
             unregisterTableFocusHandler(elementId());
             setActiveTableCellCoords(null);
             setActiveTableCellEditor(null);

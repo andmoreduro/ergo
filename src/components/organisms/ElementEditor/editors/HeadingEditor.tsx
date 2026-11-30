@@ -2,7 +2,6 @@ import { richTextFieldId } from "../../../../editor/fieldIds";
 import { useDeferredRichTextCommit } from "../../../../editor/useDeferredRichTextCommit";
 import { useElementEnterInsertsParagraph } from "../../../../editor/useInsertParagraphAfterElement";
 import { normalizeRichTextContent } from "../../../../editor/textInput";
-import { useEditorNavigation } from "../../../../editor/EditorNavigationContext";
 import { useDocumentActions } from "../../../../state/DocumentContext";
 import { useEditorFieldBinding } from "../../../../state/EditorFieldRegistry";
 import { m } from "../../../../paraglide/messages.js";
@@ -14,8 +13,7 @@ import styles from "../ElementEditor.module.css";
 
 export const HeadingEditor = ({ element }: { element: HeadingElement }) => {
     const { dispatch } = useDocumentActions();
-    const handleEnterKey = useElementEnterInsertsParagraph(element.id);
-    const { handleAdvanceKeyDown } = useEditorNavigation();
+    const enterActions = useElementEnterInsertsParagraph(element.id);
     const fieldId = richTextFieldId(element.id);
     const { content, setDraft, shouldCommit } = useDeferredRichTextCommit(
         element.id,
@@ -61,12 +59,7 @@ export const HeadingEditor = ({ element }: { element: HeadingElement }) => {
                             });
                         }
                     }}
-                    onKeyDown={(event) => {
-                        if (handleAdvanceKeyDown(event, fieldId)) {
-                            return;
-                        }
-                        handleEnterKey(event);
-                    }}
+                    {...enterActions}
                 />
             </div>
         </div>

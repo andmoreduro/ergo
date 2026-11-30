@@ -205,7 +205,17 @@ classDiagram
         cut
         copy
         paste
+        paste_as_plain_text
     }
+    class ActionResolution {
+        <<enumeration>>
+        matched(invocation)
+        pendingSequence(sequence, fallback, timeout_ms)
+        cancelled
+        unbound
+        noMatch
+    }
+    ActionResolution ..> ActionInvocation
     KeymapSettings "1" *-- "0..*" KeyBinding
     ActionInvocation --> ActionId
     KeyBinding --> ActionId
@@ -289,6 +299,7 @@ classDiagram
 - `PreviewPageFile.path` is a logical page id (`page-N`) for preview rendering, not a VFS SVG artifact.
 - `PreviewSyncState` is runtime-only WASM state tied to the last successful non-stale compile.
 - `SourceMapEntry` byte ranges are half-open: `byte_start` inclusive, `byte_end` exclusive.
-- `EditingCommand` names an editing command of the webview. It is the argument of `run_editing_command`, sent by the handlers of `edit::Cut`, `edit::Copy` and `edit::Paste`.
+- `EditingCommand` names an editing command of the webview. It is the argument of `run_editing_command`, sent by the handlers of the clipboard actions when no key of the webview's own triggered them.
+- `ActionResolution` is what the resolver answers for one key press, as a `status`-tagged union: the action a binding matched, a multi-stroke sequence in progress (with the action to fall back to when it times out), a stroke that ended a sequence without completing it, a key the bundled keymap binds in this context and the active profile unbound, or no binding at all. `ActionContextSnapshot` is the chain of context nodes the key is resolved in; a `KeyBinding`'s context expression is evaluated against the names and attributes of that chain.
 - `BibliographyLookupOutcome` is a `kind`-tagged union; `found.biblatex` holds one BibLaTeX entry exported by Zotero, and `ambiguous` lists the matching library items as `LookupCandidate`s, whose `key` is the Zotero item key sent back to export the chosen one. `ZoteroStatus` comes from one cheap read of the local API.
 - Module ownership and dependency direction: `package-diagrams.md`. Preview and sync flows: `sequence-diagrams.md` §1 and §7; bibliography lookup: §8.

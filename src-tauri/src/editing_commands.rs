@@ -1,11 +1,13 @@
 //! The webview's own editing commands, run on behalf of an action.
 //!
 //! Cut, copy and paste are catalog actions (`edit::Cut`, `edit::Copy`,
-//! `edit::Paste`). A shortcut and a menu entry dispatch the same action, and its
-//! handler asks the webview to run the command on whatever holds the selection.
-//! The webview performs it as it performs its own shortcut: it fires the `cut` /
-//! `copy` / `paste` events the editors listen to and reads or writes the system
-//! clipboard itself, so the page is never given access to the clipboard.
+//! `edit::Paste`, `edit::PasteAsPlainText`). The key the bundled keymap gives
+//! each is the webview's own key for the command, and runs it by itself. From a
+//! menu entry, or from a key the user moved the action to, the handler asks the
+//! webview here to run the same command on whatever holds the selection. Either
+//! way the webview fires the `cut` / `copy` / `paste` events the editors listen
+//! to and reads or writes the system clipboard itself, so the page is never
+//! given access to the clipboard.
 
 use ergo_core::core_errors::ErgoError;
 use serde::{Deserialize, Serialize};
@@ -18,6 +20,7 @@ pub enum EditingCommand {
     Cut,
     Copy,
     Paste,
+    PasteAsPlainText,
 }
 
 impl EditingCommand {
@@ -28,6 +31,7 @@ impl EditingCommand {
             EditingCommand::Cut => "Cut",
             EditingCommand::Copy => "Copy",
             EditingCommand::Paste => "Paste",
+            EditingCommand::PasteAsPlainText => "PasteAndMatchStyle",
         }
     }
 }

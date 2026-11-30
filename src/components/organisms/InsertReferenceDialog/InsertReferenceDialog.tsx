@@ -4,9 +4,9 @@ import {
     useMemo,
     useRef,
     useState,
-    type KeyboardEvent,
     type ReactNode,
 } from "react";
+import { useActionSurface } from "../../../actions/actionSurfaces";
 import type { DocumentResources } from "../../../bindings/DocumentResources";
 import type { ReferenceEntry } from "../../../bindings/ReferenceEntry";
 import type { ResourceEntry } from "../../../bindings/ResourceEntry";
@@ -258,33 +258,32 @@ export const InsertReferenceDialog = ({
         }
     };
 
-    const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const stepHighlight = (step: 1 | -1): boolean => {
         if (flatItems.length === 0) {
-            return;
+            return false;
         }
-
-        switch (event.key) {
-            case "ArrowDown":
-                event.preventDefault();
-                moveHighlight(1);
-                break;
-            case "ArrowUp":
-                event.preventDefault();
-                moveHighlight(-1);
-                break;
-            case "Tab":
-                event.preventDefault();
-                moveHighlight(event.shiftKey ? -1 : 1);
-                break;
-            case "Enter":
-                event.preventDefault();
-                event.stopPropagation();
-                pickHighlighted();
-                break;
-            default:
-                break;
-        }
+        moveHighlight(step);
+        return true;
     };
+
+    // The search field drives the list of results: the arrows and Tab walk it,
+    // confirming inserts the highlighted one.
+    const searchActions = useActionSurface(
+        {
+            "menu::SelectNext": () => stepHighlight(1),
+            "menu::SelectPrevious": () => stepHighlight(-1),
+            "core::FocusNext": () => stepHighlight(1),
+            "core::FocusPrevious": () => stepHighlight(-1),
+            "menu::Confirm": () => {
+                if (flatItems.length === 0) {
+                    return false;
+                }
+                pickHighlighted();
+                return true;
+            },
+        },
+        { contexts: ["menu"] },
+    );
 
     const activeOptionId =
         flatItems.length > 0
@@ -323,7 +322,7 @@ export const InsertReferenceDialog = ({
                         aria-controls={hasSearchResults ? listboxId : undefined}
                         aria-activedescendant={activeOptionId}
                         onChange={(event) => setSearchQuery(event.target.value)}
-                        onKeyDown={handleSearchKeyDown}
+                        {...searchActions}
                     />
                     <div
                         ref={resultsRef}

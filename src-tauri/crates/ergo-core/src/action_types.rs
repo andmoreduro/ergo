@@ -80,6 +80,9 @@ pub enum ActionResolution {
         invocation: ActionInvocation,
     },
     Cancelled,
+    /// The bundled keymap binds this key here, and the active profile took the
+    /// binding away: the key does nothing.
+    Unbound,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

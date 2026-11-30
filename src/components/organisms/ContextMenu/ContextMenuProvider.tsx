@@ -14,6 +14,7 @@ import { isDebugMenuEnabled } from "../../../settings/debug";
 import type { ActionId } from "../../../bindings/ActionId";
 import type { CommandContext } from "../../../commands/types";
 import type { CommandRegistry } from "../../../commands/registry";
+import { useActionOverlay } from "../../../actions/actionSurfaces";
 import { TauriApi } from "../../../api/tauri";
 import { m } from "../../../paraglide/messages.js";
 import {
@@ -163,19 +164,15 @@ export const ContextMenuProvider = ({
             closeMenu();
         };
 
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                closeMenu();
-            }
-        };
-
         document.addEventListener("pointerdown", handlePointerDown);
-        document.addEventListener("keydown", handleKeyDown);
         return () => {
             document.removeEventListener("pointerdown", handlePointerDown);
-            document.removeEventListener("keydown", handleKeyDown);
         };
     }, [closeMenu, openMenu]);
+
+    // The menu never takes the focus from the field it acts on, so cancelling
+    // reaches it as an overlay, before the field.
+    useActionOverlay(openMenu !== null, { "core::Cancel": () => closeMenu() });
 
     const handleSelect = async (entry: ContextMenuEntry) => {
         closeMenu();

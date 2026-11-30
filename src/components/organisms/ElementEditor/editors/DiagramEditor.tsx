@@ -27,7 +27,7 @@ export const DiagramEditor = ({ element }: { element: DiagramElement }) => {
     const annotationFields = extraFields.filter(
         (field) => !FIGURE_SETTINGS_KEYS.has(field.key),
     );
-    const handleEnterKey = useElementEnterInsertsParagraph(element.id);
+    const enterActions = useElementEnterInsertsParagraph(element.id);
     const sourceFieldId = diagramSourceFieldId(element.id);
     const sourceField = useEditorFieldBinding<HTMLTextAreaElement>({
         elementId: element.id,
@@ -112,9 +112,7 @@ export const DiagramEditor = ({ element }: { element: DiagramElement }) => {
                                 onBlur={() => {
                                     sourceEditingRef.current = false;
                                 }}
-                                onKeyDown={(event) => {
-                                    handleEnterKey(event);
-                                }}
+                                {...enterActions}
                             />
                         </div>
                         <ElementAnnotationFields

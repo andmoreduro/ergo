@@ -18,42 +18,6 @@ import { getActiveTableCellCoords } from "./table/tableStructureBridge";
  */
 let activeView: EditorView | null = null;
 
-export interface BodyTabModifiers {
-    shiftKey: boolean;
-    ctrlKey: boolean;
-    metaKey: boolean;
-}
-
-const defaultBodyTabModifiers = (): BodyTabModifiers => ({
-    shiftKey: false,
-    ctrlKey: false,
-    metaKey: false,
-});
-
-let pendingBodyTab: BodyTabModifiers = defaultBodyTabModifiers();
-
-/** Modifier state for Tab currently being resolved by the action runtime. */
-export const captureBodyTabKey = (
-    event: Pick<KeyboardEvent, "shiftKey" | "ctrlKey" | "metaKey">,
-): void => {
-    pendingBodyTab = {
-        shiftKey: event.shiftKey,
-        ctrlKey: event.ctrlKey,
-        metaKey: event.metaKey,
-    };
-};
-
-export const peekBodyTabModifiers = (): Readonly<BodyTabModifiers> =>
-    pendingBodyTab;
-
-export const peekBodyTabShiftKey = (): boolean => peekBodyTabModifiers().shiftKey;
-
-export const consumeBodyTabShiftKey = (): boolean => {
-    const shift = pendingBodyTab.shiftKey;
-    pendingBodyTab = defaultBodyTabModifiers();
-    return shift;
-};
-
 let clearPmReconcileSkip: (() => void) | null = null;
 
 export const setBodyReconcileGuard = (clear: (() => void) | null): void => {

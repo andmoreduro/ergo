@@ -21,6 +21,11 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.*", "src/**/*.stories.*", "src/stories"],
+  "exclude": [
+    "src/**/*.test.*",
+    "src/**/*.stories.*",
+    "src/stories",
+    "src/test/bundledKeyResolver.ts"
+  ],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

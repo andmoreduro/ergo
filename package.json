@@ -4,8 +4,8 @@
   "version": "0.3.0",
   "type": "module",
   "scripts": {
-    "build:wasm": "wasm-pack build src-tauri/crates/ergo-engine-wasm --target web --out-dir ../../../src/wasm-compiler --release",
-    "build:wasm:dev": "wasm-pack build src-tauri/crates/ergo-engine-wasm --target web --out-dir ../../../src/wasm-compiler --release --no-opt",
+    "build:wasm": "wasm-pack build src-tauri/crates/ergo-engine-wasm --target web --out-dir ../../../src/wasm-compiler --release && wasm-pack build src-tauri/crates/ergo-keymap-wasm --target web --out-dir ../../../src/wasm-keymap --release",
+    "build:wasm:dev": "wasm-pack build src-tauri/crates/ergo-engine-wasm --target web --out-dir ../../../src/wasm-compiler --release --no-opt && wasm-pack build src-tauri/crates/ergo-keymap-wasm --target web --out-dir ../../../src/wasm-keymap --release --no-opt",
     "templates:package": "node scripts/package-templates.mjs",
     "dev": "pnpm templates:package && pnpm build:wasm:dev && vite",
     "react-devtools": "react-devtools",
