@@ -215,12 +215,12 @@
     },
     {
       "action_id": "editor::InsertInlineEquation",
-      "context": "editor",
+      "context": "editor && !input",
       "sequence": [{ "key": "i", "modifiers": ["Control", "Alt"] }]
     },
     {
       "action_id": "editor::InsertReference",
-      "context": "editor",
+      "context": "editor && !input",
       "sequence": [{ "key": "k", "modifiers": ["Control", "Alt"] }]
     },
     {

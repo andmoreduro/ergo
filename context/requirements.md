@@ -42,7 +42,7 @@
 - **REQ4.4:** The application shall support inline equations and citation references inside rich-text fields; embed chips shall use distinct styling so embeds are visible in the form.
 - **REQ4.5:** The application shall support table insertion, ProseMirror cell editing, add/remove rows and columns, merge/split cells, and a settings panel (placement, table width, per-column sizes) alongside the caption, source and note fields.
 - **REQ4.6:** The application shall support image figures (file pick or paste) with configurable width, caption, source, and note fields per template `element_overrides`.
-- **REQ4.7:** The application shall support block and inline equations with Typst or LaTeX **input** syntax; Rust shall sanitize and emit Typst math for compile. A syntax toggle shall be available per field and as a global default.
+- **REQ4.7:** The application shall support block and inline equations with Typst or LaTeX **input** syntax; Rust shall sanitize and emit Typst math for compile. A syntax toggle shall be available per field and as a global default. An inline equation shall be inserted at a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the insert action shall do nothing.
 - **REQ4.8:** The application shall support quotes inserted inline within a paragraph, with an attribution field that is either free text or a bibliography entry.
 - **REQ4.9:** The application shall support bullet and numbered lists with nested item editing.
 - **REQ4.10:** The application shall accept Mermaid diagram definitions, generate SVG assets, sync them to the VFS, and show resource previews.
@@ -70,7 +70,7 @@
 
 - **REQ7.1:** Every section and element shall carry an immutable id used for labels, references, source maps, and sync.
 - **REQ7.2:** The bibliography sidebar shall support adding, editing, and removing `references.bib` entries through BibLaTeX-oriented forms.
-- **REQ7.3:** The application shall provide a searchable reference dialog to insert citations into body text or rich fields.
+- **REQ7.3:** The application shall provide a searchable reference dialog to insert citations at a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the dialog shall not open.
 - **REQ7.4:** When configured, the application shall fetch bibliography metadata from a Zotero translation server when adding or editing entries.
 - **REQ7.5:** The resources sidebar shall list document assets and generated elements with labels derived from captions or template defaults.
 

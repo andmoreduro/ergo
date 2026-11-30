@@ -1,4 +1,4 @@
-import type { ActionId, Command } from "./types";
+import type { ActionId, Command, CommandContext } from "./types";
 import { projectInputElementId } from "../editor/fieldIds";
 import { m } from "../paraglide/messages.js";
 
@@ -29,6 +29,13 @@ export interface EditorCommandDeps {
      */
     runInEditor: (actionId: ActionId) => void;
 }
+
+/**
+ * Inline atoms (inline equation, citation) go to a text caret in the body or a
+ * table cell; template form fields share one focus id and hold text only.
+ */
+const focusOutsideTemplateForm = (context: CommandContext): boolean =>
+    context.focusedElementId !== projectInputElementId;
 
 export const editorCommands = (deps: EditorCommandDeps): Command[] => [
     {
@@ -65,6 +72,7 @@ export const editorCommands = (deps: EditorCommandDeps): Command[] => [
         id: "editor::InsertInlineEquation",
         label: m.menubar_insert_inline_equation(),
         scope: "editor",
+        isEnabled: focusOutsideTemplateForm,
         run: () => deps.insertElement("inlineEquation"),
     },
     {
@@ -118,6 +126,7 @@ export const editorCommands = (deps: EditorCommandDeps): Command[] => [
         id: "editor::InsertReference",
         label: m.menubar_insert_reference(),
         scope: "editor",
+        isEnabled: focusOutsideTemplateForm,
         run: () => deps.runInEditor("editor::InsertReference"),
     },
     {

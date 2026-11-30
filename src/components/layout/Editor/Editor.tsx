@@ -46,6 +46,7 @@ import styles from "./Editor.module.css";
 import type { InputSchema } from "../../../bindings/InputSchema";
 import type { TemplateSpec } from "../../../bindings/TemplateSpec";
 import {
+    projectInputElementId,
     projectInputFieldId,
     simpleListComposerFieldId,
 } from "../../../editor/fieldIds";
@@ -73,7 +74,12 @@ import {
     useEditorNavigation,
 } from "../../../editor/EditorNavigationContext";
 import { useFieldNavigation } from "../../../editor/useFieldNavigation";
-import { insertBodyReference } from "../../../editor/prosemirror/bodyInsert";
+import {
+    inlineInsertTarget,
+    insertBodyReference,
+    type InlineInsertTarget,
+} from "../../../editor/prosemirror/bodyInsert";
+import { shouldInsertQuoteAsBlock } from "../../../editor/quote/quotePolicy";
 import { subscribeActiveTableCellSession } from "../../../editor/prosemirror/table/tableStructureBridge";
 import {
     getActiveTextMarksSnapshot,
@@ -157,10 +163,18 @@ const EditorComponent = ({
     );
     const dispatchAction = useActionDispatcher();
     const [referenceDialogOpen, setReferenceDialogOpen] = useState(false);
+    // Where the picked citation goes, resolved before the dialog takes DOM focus.
+    const referenceTargetRef = useRef<InlineInsertTarget | null>(null);
 
     const applyReferenceInsert = useCallback(
         (pick: { referenceId: string; label: string }) => {
-            if (insertBodyReference(pick.referenceId, pick.label)) {
+            if (
+                insertBodyReference(
+                    pick.referenceId,
+                    pick.label,
+                    referenceTargetRef.current,
+                )
+            ) {
                 setReferenceDialogOpen(false);
                 return;
             }
@@ -208,11 +222,20 @@ const EditorComponent = ({
     const editorHandlers = useMemo<ActionHandlerMap>(
         () => ({
             "editor::InsertReference": () => {
-                setReferenceDialogOpen(true);
+                // A citation goes to a text caret in the body or a table cell.
+                // Template form fields and a block's own fields (caption, source)
+                // hold text only, so there the picker has nothing to insert into.
+                const inForm =
+                    focusStore.getSnapshot().elementId === projectInputElementId;
+                const target = inForm ? null : inlineInsertTarget();
+                if (target) {
+                    referenceTargetRef.current = target;
+                    setReferenceDialogOpen(true);
+                }
                 return true;
             },
         }),
-        [],
+        [focusStore],
     );
 
     const { spec: templateSpec, variantId: activeVariantId } = useTemplateSpecContext();
@@ -272,6 +295,13 @@ const EditorComponent = ({
         subscribeActiveTableCellSession,
         isActiveTableCellEditing,
         () => false,
+    );
+
+    // Inline atoms (inline equation, quote, citation) go to a text caret in the
+    // body; a template form field holds text only.
+    const formFieldFocused = focusElementId === projectInputElementId;
+    const quoteInsertsInline = !shouldInsertQuoteAsBlock(
+        templateSpec?.editor?.quote_policy ?? null,
     );
 
     const activeTextMarks = useSyncExternalStore(
@@ -451,6 +481,8 @@ const EditorComponent = ({
                     canDeleteFocusedTarget={canDeleteFocusedTarget}
                     activeTextMarks={activeTextMarks}
                     tableCellEditing={tableCellEditing}
+                    inlineInsertDisabled={formFieldFocused}
+                    quoteInsertDisabled={formFieldFocused && quoteInsertsInline}
                     {...toolbarHandlers}
                 />
                 <FindBar

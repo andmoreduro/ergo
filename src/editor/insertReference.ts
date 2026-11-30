@@ -2,17 +2,8 @@ import type { DocumentAST } from "../bindings/DocumentAST";
 import type { DocumentElement } from "../bindings/DocumentElement";
 import type { RichText } from "../bindings/RichText";
 import type { ASTAction } from "../state/ast/actions";
-import {
-    figureBodyFieldId,
-    figureCaptionFieldId,
-    richTextFieldId,
-} from "./fieldIds";
-import {
-    insertReferenceAtOffset,
-    insertTextAtCaret,
-    labelForReferenceId,
-    richTextPlainLength,
-} from "../richText/richText";
+import { figureBodyFieldId, richTextFieldId } from "./fieldIds";
+import { insertReferenceAtOffset, richTextPlainLength } from "../richText/richText";
 import { updateTableCellRichTextAtField } from "./prosemirror/table/tableCellElements";
 import { locateTableCell } from "./prosemirror/table/tableCellResolve";
 
@@ -72,21 +63,6 @@ export const buildReferenceInsertAction = (
     caretOffset: number | null,
 ): ASTAction | null => {
     const { elementId, fieldId } = selection;
-
-    if (elementId === "project" && fieldId.startsWith("project-input-")) {
-        const path = fieldId.slice("project-input-".length);
-        const currentValue = readInputValue(state, path);
-        if (typeof currentValue !== "string") {
-            return null;
-        }
-
-        const token = `@${labelForReferenceId(target.referenceId)}`;
-        const { nextValue } = insertTextAtCaret(currentValue, caretOffset, token);
-        return {
-            type: "UPDATE_INPUT",
-            payload: { path, value: nextValue },
-        };
-    }
 
     const tableLocated = locateTableCell(state, elementId, fieldId);
     if (tableLocated && fieldId) {
@@ -177,40 +153,5 @@ export const buildReferenceInsertAction = (
         }
     }
 
-    if (fieldId === figureCaptionFieldId(element.id) && element.type === "Figure") {
-        const token = `@${labelForReferenceId(target.referenceId)}`;
-        const { nextValue } = insertTextAtCaret(
-            element.caption,
-            caretOffset,
-            token,
-        );
-        return {
-            type: "UPDATE_FIGURE",
-            payload: {
-                figureId: element.id,
-                caption: nextValue,
-            },
-        };
-    }
-
     return null;
-};
-
-const readInputValue = (state: DocumentAST, path: string): unknown => {
-    const parts = path.split("/").filter(Boolean);
-    let current: unknown = state.inputs;
-    for (const part of parts) {
-        if (current === null || current === undefined) {
-            return undefined;
-        }
-        if (Array.isArray(current)) {
-            const index = Number.parseInt(part, 10);
-            current = current[index];
-            continue;
-        }
-        if (typeof current === "object") {
-            current = (current as Record<string, unknown>)[part];
-        }
-    }
-    return current;
 };

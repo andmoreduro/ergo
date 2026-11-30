@@ -5,21 +5,54 @@ import { focusInlineEquationAfterInsert } from "./inlineEquationFocus";
 import { focusInlineQuoteAfterInsert } from "./inlineQuoteFocus";
 import { bodySchema } from "./schema";
 import { tableSchema } from "./table/tableSchema";
+import { isActiveTableCellEditing } from "./table/tableStructureBridge";
 
-const focusedTextView = (): EditorView | null => {
-    const tableView = getActiveTableCellEditor();
-    if (tableView?.hasFocus()) {
-        return tableView;
+/** An editor whose text caret can take an inline atom. */
+export type InlineInsertTarget = EditorView;
+
+const holdsTextCaret = (view: EditorView): boolean =>
+    !view.isDestroyed && view.state.selection instanceof TextSelection;
+
+/** DOM focus sits in an editable field other than `view`: the caret is there. */
+const caretIsElsewhere = (view: EditorView): boolean => {
+    const active = view.dom.ownerDocument.activeElement;
+    if (!(active instanceof HTMLElement) || active === view.dom) {
+        return false;
     }
-    return getActiveBodyView();
+    return (
+        active.isContentEditable ||
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement
+    );
 };
 
-/** Insert a citation chip at the current text selection in the focused editor. */
+/**
+ * The editor that takes an inline atom (equation, quote, citation) right now: the
+ * table cell being edited, otherwise the body. Only a text caret is a target:
+ * - with a block selected (a figure or table, also while one of its own fields is
+ *   being edited), replacing the selection would replace the whole block;
+ * - while another field holds DOM focus (a caption, a template form field), the
+ *   editor's remembered caret is not where the user is typing.
+ * Focus on a button or a menu does not move the caret, so toolbar and menubar
+ * invocations still resolve to the editor.
+ */
+export const inlineInsertTarget = (): InlineInsertTarget | null => {
+    const view = isActiveTableCellEditing()
+        ? getActiveTableCellEditor()
+        : getActiveBodyView();
+    return view && holdsTextCaret(view) && !caretIsElsewhere(view) ? view : null;
+};
+
+/**
+ * Insert a citation chip at the text caret of `target`. A picker dialog takes DOM
+ * focus while it is open, so its caller resolves the target before opening it.
+ */
 export const insertBodyReference = (
     referenceId: string,
     label: string,
+    target: InlineInsertTarget | null = inlineInsertTarget(),
 ): boolean => {
-    const view = focusedTextView();
+    const view = target && holdsTextCaret(target) ? target : null;
     if (!view) {
         return false;
     }
@@ -36,7 +69,7 @@ export const insertBodyInlineEquation = (
     source = "",
     syntax: "typst" | "latex" = "typst",
 ): boolean => {
-    const view = focusedTextView();
+    const view = inlineInsertTarget();
     if (!view) {
         return false;
     }
@@ -54,7 +87,7 @@ export const insertBodyInlineEquation = (
 
 /** Insert an inline quotation atom at the current text selection. */
 export const insertBodyInlineQuote = (source = ""): boolean => {
-    const view = focusedTextView();
+    const view = inlineInsertTarget();
     if (!view) {
         return false;
     }

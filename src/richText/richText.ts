@@ -532,19 +532,6 @@ export const caretPlainOffsetFromSelection = (
     return caretOffsetWithinSubtree(root, range);
 };
 
-export const insertTextAtCaret = (
-    value: string,
-    caretOffset: number | null,
-    insertText: string,
-): { nextValue: string; nextCaret: number } => {
-    const offset = caretOffset ?? value.length;
-    const safeOffset = Math.max(0, Math.min(offset, value.length));
-    const nextValue =
-        value.slice(0, safeOffset) + insertText + value.slice(safeOffset);
-    const nextCaret = safeOffset + insertText.length;
-    return { nextValue, nextCaret };
-};
-
 export const plainTextLengthInEditable = (root: HTMLElement): number => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let total = 0;

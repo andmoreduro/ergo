@@ -33,6 +33,13 @@ export interface EditorToolbarProps {
     activeTextMarks?: ActiveTextMarks;
     /** When true, only in-cell block inserts (no heading/table/figure/diagram). */
     tableCellEditing?: boolean;
+    /**
+     * When true, a template form field has focus: inline atoms (inline equation,
+     * citation) have no place there.
+     */
+    inlineInsertDisabled?: boolean;
+    /** Same for the quote insert while the template inserts quotes inline. */
+    quoteInsertDisabled?: boolean;
     onDelete: () => void;
     onBold: () => void;
     onItalic: () => void;
@@ -55,6 +62,8 @@ export const EditorToolbar = memo(
         canDeleteFocusedTarget,
         activeTextMarks = { bold: false, italic: false, underline: false },
         tableCellEditing = false,
+        inlineInsertDisabled = false,
+        quoteInsertDisabled = false,
         onDelete,
         onBold,
         onItalic,
@@ -146,6 +155,8 @@ export const EditorToolbar = memo(
                 <IconButton
                     title={m.menubar_insert_quote()}
                     aria-label={m.menubar_insert_quote()}
+                    disabled={quoteInsertDisabled}
+                    onMouseDown={keepEditorSelection}
                     onClick={onInsertQuote}
                 >
                     <TextQuote24Regular />
@@ -185,6 +196,7 @@ export const EditorToolbar = memo(
                 <IconButton
                     title={m.menubar_insert_inline_equation()}
                     aria-label={m.menubar_insert_inline_equation()}
+                    disabled={inlineInsertDisabled}
                     onMouseDown={keepEditorSelection}
                     onClick={onInsertInlineEquation}
                 >
@@ -213,6 +225,8 @@ export const EditorToolbar = memo(
                 <IconButton
                     title={m.menubar_insert_reference()}
                     aria-label={m.menubar_insert_reference()}
+                    disabled={inlineInsertDisabled}
+                    onMouseDown={keepEditorSelection}
                     onClick={onInsertReference}
                 >
                     <Link24Regular />

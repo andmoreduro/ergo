@@ -55,8 +55,11 @@ const insertHeadingLevelBindings = (level: number): KeyBinding[] => {
     ];
 };
 
-/** ProseMirror body and table cells (not template `input` fields). */
+/** The editor column: body, table cells and template form fields. */
 const EDITOR_BODY = "editor";
+
+/** Inline atoms need a text caret in the body or a table cell, not a form field. */
+const EDITOR_TEXT_CARET = "editor && !input";
 
 /** Section-level inserts blocked inside table cells. */
 const EDITOR_OUTSIDE_TABLE_CELL = "editor && !tableCell";
@@ -202,13 +205,13 @@ export const DEFAULT_KEYMAP: KeymapProfile = {
             "editor::InsertInlineEquation",
             "Ctrl+Alt+I",
             "editor",
-            EDITOR_BODY,
+            EDITOR_TEXT_CARET,
         ),
         defaultBinding(
             "editor::InsertReference",
             "Ctrl+Alt+K",
             "editor",
-            EDITOR_BODY,
+            EDITOR_TEXT_CARET,
         ),
         defaultBinding(
             "editor::Bold",

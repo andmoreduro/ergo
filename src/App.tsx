@@ -51,6 +51,7 @@ import {
     equationSourceFieldId,
     figureBodyFieldId,
     listItemFieldId,
+    projectInputElementId,
     quoteContentFieldId,
     richTextFieldId,
 } from "./editor/fieldIds";
@@ -467,6 +468,17 @@ const AppShellContent = () => {
         options?: InsertElementOptions,
         invocationPayload?: unknown,
     ) => {
+        const focus = focusStore.getSnapshot();
+        const insertsInline =
+            elementType === "inlineEquation" ||
+            (elementType === "quote" &&
+                !shouldInsertQuoteAsBlock(templateSpec?.editor.quote_policy ?? null));
+        if (insertsInline && focus.elementId === projectInputElementId) {
+            // Template form fields hold text only. The body keeps its own caret
+            // while one of them has focus, and the atom must not land there.
+            return;
+        }
+
         const bodyInsertDeps: BodyEditorInsertDeps = {
             getAst: getState,
             dispatch,
@@ -480,7 +492,6 @@ const AppShellContent = () => {
         }
 
         const state = getState();
-        const focus = focusStore.getSnapshot();
         const contentSection = state.sections.find(
             (section) => section.type === "Content",
         );

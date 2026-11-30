@@ -42,7 +42,7 @@
 - **US4.4 — Inline embeds:** Insert inline equations and citation references inside rich-text fields; chips use distinct styling so embeds are visible in the form.
 - **US4.5 — Tables:** Insert tables; edit cells in ProseMirror; add/remove rows and columns, merge/split cells, and set placement, table width and per-column sizes in a settings panel, alongside the caption, source and note fields.
 - **US4.6 — Figures:** Insert image figures (file pick or paste); configure width, caption, source, and note fields per template `element_overrides`.
-- **US4.7 — Equations:** Edit block and inline equations with Typst or LaTeX **input** syntax; Rust sanitizes and emits Typst math for compile. A syntax toggle is available per field and as a global default.
+- **US4.7 — Equations:** Edit block and inline equations with Typst or LaTeX **input** syntax; Rust sanitizes and emits Typst math for compile. A syntax toggle is available per field and as a global default. An inline equation goes to a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the insert action does nothing.
 - **US4.8 — Quotes:** Insert quotes inline within a paragraph, with an attribution field that is either free text or a bibliography entry.
 - **US4.9 — Lists:** Insert bullet and numbered lists with nested item editing.
 - **US4.10 — Diagrams:** Author Mermaid diagram definitions; the app generates SVG assets, syncs them to the VFS, and shows resource previews.
@@ -70,7 +70,7 @@
 
 - **US7.1 — Stable element IDs:** Every section and element carries an immutable id used for labels, references, source maps, and sync.
 - **US7.2 — Bibliography editor:** Add, edit, and remove `references.bib` entries through sidebar forms (BibLaTeX-oriented fields).
-- **US7.3 — Insert reference:** Open a searchable reference dialog to insert citations into body text or rich fields.
+- **US7.3 — Insert reference:** Open a searchable reference dialog to insert citations at a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the dialog does not open.
 - **US7.4 — Metadata lookup:** Optionally fetch bibliography metadata from a configured Zotero translation server when adding or editing entries.
 - **US7.5 — Resource catalog:** Sidebar lists document assets and generated elements with labels derived from captions or template defaults.
 
