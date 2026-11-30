@@ -290,6 +290,22 @@ export const shouldCommitAstAction = (
             return !textSignificantlyEqual(previous, next);
         }
 
+        // A diagram reports its source and its generated asset back every time
+        // it is rendered, which happens whenever its editor mounts. Only a
+        // difference is an edit; the rest would fill the undo history and leave
+        // a project modified by merely opening it.
+        case "UPDATE_DIAGRAM":
+            return (
+                JSON.stringify(elementById(ast, action.payload.diagramId)) !==
+                JSON.stringify(elementById(nextAst, action.payload.diagramId))
+            );
+
+        case "UPDATE_ASSET": {
+            const { asset } = action.payload;
+            const previous = ast.assets.find((entry) => entry.id === asset.id);
+            return JSON.stringify(previous) !== JSON.stringify(asset);
+        }
+
         // The reducer refuses to empty a table and Rust `remove_table_row` /
         // `remove_table_column` reject the event outright, so emitting it would
         // desynchronize the worker and make every later sync fail.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentAST } from "../../bindings/DocumentAST";
 import {
+    createDiagram,
     createEquation,
     createFigure,
     createParagraph,
@@ -150,6 +151,47 @@ describe("commitPolicy", () => {
         expect(shouldCommitAstAction(ast, action, nextAst)).toBe(true);
     });
 
+    // A diagram is rendered every time its editor mounts and reports what it
+    // rendered; only a difference belongs in the undo history.
+    it("commits a diagram or asset update only when it changes something", () => {
+        const ast = astWithDiagram("graph TD; A-->B", "diagram-1");
+        const sameDiagram: ASTAction = {
+            type: "UPDATE_DIAGRAM",
+            payload: {
+                diagramId: "diagram-1",
+                mermaidSource: "graph TD; A-->B",
+                assetId: "diagram-1",
+            },
+        };
+        expect(
+            shouldCommitAstAction(ast, sameDiagram, applyAction(ast, sameDiagram)),
+        ).toBe(false);
+
+        const editedDiagram: ASTAction = {
+            type: "UPDATE_DIAGRAM",
+            payload: { diagramId: "diagram-1", mermaidSource: "graph TD; A-->C" },
+        };
+        expect(
+            shouldCommitAstAction(ast, editedDiagram, applyAction(ast, editedDiagram)),
+        ).toBe(true);
+
+        const sameAsset: ASTAction = {
+            type: "UPDATE_ASSET",
+            payload: { asset: { ...ast.assets[0] } },
+        };
+        expect(
+            shouldCommitAstAction(ast, sameAsset, applyAction(ast, sameAsset)),
+        ).toBe(false);
+
+        const movedAsset: ASTAction = {
+            type: "UPDATE_ASSET",
+            payload: { asset: { ...ast.assets[0], path: "assets/other.svg" } },
+        };
+        expect(
+            shouldCommitAstAction(ast, movedAsset, applyAction(ast, movedAsset)),
+        ).toBe(true);
+    });
+
     // Rust rejects removing the last row/column, so emitting the event would
     // poison every later sync; the policy must drop it like the reducer does.
     it.each<ASTAction>([
@@ -195,6 +237,21 @@ const astWithEquation = (latex: string): DocumentAST => {
     if (section.type === "Content") {
         section.elements = [createEquation("equation-1", latex)];
     }
+    return ast;
+};
+
+const astWithDiagram = (source: string, id: string): DocumentAST => {
+    const ast = createTestDocumentAST();
+    const section = ast.sections[0];
+    if (section.type === "Content") {
+        const diagram = createDiagram(id);
+        if (diagram.type === "Diagram") {
+            diagram.mermaid_source = source;
+            diagram.asset_id = id;
+        }
+        section.elements = [diagram];
+    }
+    ast.assets = [{ id, path: `assets/${id}.svg`, kind: "image", caption: null }];
     return ast;
 };
 
