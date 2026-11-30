@@ -69,7 +69,7 @@
 ## Epic 7: Bibliography, references, and identity
 
 - **REQ7.1:** Every section and element shall carry an immutable id used for labels, references, source maps, and sync.
-- **REQ7.2:** The bibliography sidebar shall support adding, editing, and removing `references.bib` entries through BibLaTeX-oriented forms.
+- **REQ7.2:** The bibliography sidebar shall support adding, editing, and removing `references.bib` entries through BibLaTeX-oriented forms; removing an entry shall ask for confirmation and say when the document cites it.
 - **REQ7.3:** The application shall provide a searchable reference dialog to insert citations at a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the dialog shall not open.
 - **REQ7.4:** When configured, the application shall fetch bibliography metadata from a Zotero translation server when adding or editing entries.
 - **REQ7.5:** The resources sidebar shall list document assets and generated elements with labels derived from captions or template defaults.

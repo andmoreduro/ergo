@@ -204,6 +204,8 @@
   "bibliography_save": "Guardar entrada bibliográfica",
   "bibliography_cancel": "Cancelar",
   "bibliography_remove": "Eliminar entrada bibliográfica",
+  "bibliography_remove_confirm": "¿Eliminar esta entrada bibliográfica?",
+  "bibliography_remove_cited_confirm": "Esta entrada está citada en el documento. Sin ella, el documento no compilará hasta que se quiten esas citas. ¿Eliminarla de todos modos?",
   "bibliography_lookup_placeholder": "DOI, URL, ISBN, PMID, ID de arXiv…",
   "bibliography_lookup": "Buscar",
   "bibliography_lookup_not_found": "No se encontraron metadatos. Prueba otro identificador o cita manualmente.",

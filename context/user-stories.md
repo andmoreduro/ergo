@@ -69,7 +69,7 @@
 ## Epic 7: Bibliography, references, and identity
 
 - **US7.1 — Stable element IDs:** Every section and element carries an immutable id used for labels, references, source maps, and sync.
-- **US7.2 — Bibliography editor:** Add, edit, and remove `references.bib` entries through sidebar forms (BibLaTeX-oriented fields).
+- **US7.2 — Bibliography editor:** Add, edit, and remove `references.bib` entries through sidebar forms (BibLaTeX-oriented fields); removing an entry asks for confirmation and says when the document cites it.
 - **US7.3 — Insert reference:** Open a searchable reference dialog to insert citations at a text caret in the body or in a table cell; where there is none (a template form field, a block's own field, a selected block) the dialog does not open.
 - **US7.4 — Metadata lookup:** Optionally fetch bibliography metadata from a configured Zotero translation server when adding or editing entries.
 - **US7.5 — Resource catalog:** Sidebar lists document assets and generated elements with labels derived from captions or template defaults.

@@ -25,7 +25,11 @@ import {
     type ReferenceFieldKey,
     type ReferenceFormValue,
 } from "../../../bibliography/biblatex";
-import { useDocumentActions } from "../../../state/DocumentContext";
+import { isReferenceCited } from "../../../bibliography/referenceUsage";
+import {
+    useDocumentActions,
+    useDocumentAstStore,
+} from "../../../state/DocumentContext";
 import { createId } from "../../../state/ast/defaults";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
@@ -110,6 +114,7 @@ export const SidebarBibliographyPanel = memo(
         zoteroTranslationServerEnabled?: boolean;
     }) => {
         const { dispatch } = useDocumentActions();
+        const astStore = useDocumentAstStore();
         const [draft, setDraft] = useState<ReferenceDraft | null>(null);
         const [validationError, setValidationError] = useState<string | null>(
             null,
@@ -333,6 +338,15 @@ export const SidebarBibliographyPanel = memo(
 
         const removeDraft = () => {
             if (!draft || draft.mode !== "edit") {
+                return;
+            }
+
+            // Citations keep pointing at the entry after it is gone, so removing
+            // a cited one is asked about in those terms.
+            const question = isReferenceCited(astStore.getSnapshot(), draft.id)
+                ? m.bibliography_remove_cited_confirm()
+                : m.bibliography_remove_confirm();
+            if (!window.confirm(question)) {
                 return;
             }
 
